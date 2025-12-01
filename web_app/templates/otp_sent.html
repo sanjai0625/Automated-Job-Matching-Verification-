@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Sent - Check Your Inbox</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #eef2ff; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white p-8 sm:p-10 rounded-2xl shadow-2xl border border-green-200 text-center">
+        
+        <i data-lucide="mail-check" class="w-12 h-12 text-green-600 mx-auto mb-4 animate-bounce-in"></i>
+        <h2 class="text-3xl font-extrabold text-gray-900 mb-2">Verification Code Sent!</h2>
+        <p class="text-gray-600 mb-6">
+            The code has been successfully "sent" to: <br>
+            <span class="font-bold text-indigo-600">{{ email }}</span>
+        </p>
+        
+        <!-- DEMONSTRATION ONLY: Display the OTP prominently for testing -->
+        <div class="bg-yellow-50 border-2 border-yellow-300 text-yellow-800 p-5 mb-8 rounded-xl">
+            <p class="font-bold text-lg mb-2">DEMO CODE (For Testing Only):</p>
+            <p class="text-5xl font-mono tracking-widest text-gray-900 bg-yellow-100 p-3 rounded-lg select-all shadow-inner">
+                {{ demo_otp }}
+            </p>
+        </div>
+
+        <a href="{{ url_for('verify_otp_route', email=email) }}"
+           class="w-full inline-flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-lg text-base font-bold text-white bg-green-600 hover:bg-green-700 transition duration-300 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-green-500/50">
+            Enter the Code Now
+        </a>
+        <a href="{{ url_for('login') }}" class="mt-4 block text-sm text-indigo-600 hover:text-indigo-800 font-semibold">
+            Did not receive the code or need to change the email?
+        </a>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

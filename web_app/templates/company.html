@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ company.name }} Reviews</title>
+<!-- Load Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Load Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+body {
+font-family: 'Inter', sans-serif;
+/* Lighter background for better contrast */
+background-color: #fcfcfd;
+}
+/* Ensure the yellow star color is vibrant */
+.icon-star { color: #facc15; }
+.fill-star { fill: #facc15; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+
+<!-- Header and Navigation -->
+<header class="mb-10 flex justify-between items-center pb-4 border-b border-gray-200">
+    <h1 class="text-2xl font-semibold text-gray-600 hover:text-indigo-600 transition duration-150">
+        <!-- Back Button -->
+            <a href="{{ url_for('companies.list_companies') }}" class="flex items-center space-x-2">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            <span>Back to Companies</span>
+        </a>
+    </h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="space-y-3 mt-4 w-full">
+                {% for cat, msg in messages %}
+                    <div class="px-4 py-2 rounded {{ 'bg-red-50 text-red-700' if cat=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    <!-- Actions / Auth -->
+    <nav class="flex items-center gap-3">
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('companies.company_detail', company_id=company.id) }}#write-review" 
+                class="flex items-center space-x-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl 
+                      shadow-lg shadow-indigo-300/50 hover:bg-indigo-700 transition duration-200 transform hover:scale-105">
+                <i data-lucide="pencil-line" class="w-5 h-5"></i>
+                <span>Write a Review</span>
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+            <a href="{{ url_for('companies.company_reviews', company_id=company.id) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">All Reviews</a>
+            <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">View Jobs</a>
+        {% else %}
+            <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}" 
+                class="px-4 py-2 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50" title="Login to write a review">Login / Register to Review</a>
+        {% endif %}
+    </nav>
+</header>
+
+<!-- Company Name and Real Rating Card (Main Focus Card) -->
+<div class="bg-white p-8 rounded-2xl shadow-2xl mb-12 border-t-8 border-indigo-600 transform transition duration-300 hover:shadow-indigo-400/50">
+    <div class="flex items-center gap-4 mb-2">
+        {% if company.logo_url %}
+            <img src="{{ company.logo_url }}" alt="{{ company.name }} logo" class="w-14 h-14 rounded-md object-cover border" />
+        {% else %}
+            <div class="w-14 h-14 rounded-md bg-slate-100 flex items-center justify-center text-xl font-semibold">{{ company.name[:2].upper() }}</div>
+        {% endif %}
+        <h2 class="text-4xl font-extrabold text-gray-900 leading-tight">{{ company.name }}</h2>
+        {% if company.is_verified %}
+            <span class="ml-3 inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-green-100 text-green-800 border border-green-200">Verified • <strong class="ml-2">Owner</strong></span>
+        {% endif %}
+    </div>
+    <p class="text-indigo-500 text-lg mb-6 tracking-wide">Customer Review Analysis</p>
+    
+    <div class="flex flex-col sm:flex-row items-center justify-between p-6 bg-indigo-50/70 rounded-xl border border-indigo-200">
+        <div class="mb-4 sm:mb-0">
+            <span class="text-xl font-medium text-indigo-700">Real Average Rating (Genuine Reviews):</span>
+            <p class="text-sm text-gray-500 mt-1">Based on <strong>{{ reviews|length }}</strong> verified submission(s).</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- Real Rating Display (Bigger and bolder) -->
+            <span class="text-6xl font-extrabold text-indigo-800">{{ real_rating }}</span>
+            <div class="ml-4 text-sm text-slate-500">
+                <div class="text-xs">Sentiment Rating</div>
+                <div class="font-semibold">{{ company.sentiment_rating or 'N/A' }} / 5</div>
+            </div>
+            <i data-lucide="star" class="w-10 h-10 icon-star fill-yellow-400"></i>
+        </div>
+    </div>
+
+        <!-- owner actions (upload logo / claim) -->
+        <div class="mt-4 flex items-center justify-between">
+            {% if current_user.is_authenticated and company.owner_id and company.owner_id == current_user.id %}
+                <form method="POST" action="{{ url_for('companies.company_upload_logo', company_id=company.id) }}" enctype="multipart/form-data">
+                        <label class="text-sm text-slate-600 mr-2">Upload logo:</label>
+                        <input type="file" name="logo" accept="image/*" class="inline-block" />
+                        <button type="submit" class="ml-2 px-3 py-1 rounded bg-sky-600 text-white">Upload</button>
+                </form>
+            {% elif current_user.is_authenticated and not company.owner_id %}
+                <form method="POST" action="{{ url_for('companies.company_claim', company_id=company.id) }}">
+                        <button type="submit" class="px-3 py-1 rounded border border-indigo-600 text-indigo-600">Claim this company</button>
+                </form>
+            {% endif %}
+        </div>
+    
+    {% if total_reviews is not none and total_reviews > reviews|length %}
+    <div class="flex items-center bg-red-50 p-3 rounded-lg mt-4 border border-red-200">
+        <i data-lucide="shield-off" class="w-5 h-5 text-red-600 mr-2 flex-shrink-0"></i>
+            <p class="text-sm text-red-700 font-medium">
+            Warning: <strong>{{ total_reviews - reviews|length }}</strong> review(s) were hidden due to fraudulent activity detection.
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Reviews List -->
+<section class="space-y-8">
+    <h3 class="text-3xl font-bold text-gray-800 border-b pb-3">Genuine Customer Reviews</h3>
+    
+    {% if reviews %}
+        {% for review in reviews %}
+        <!-- Individual Review Card -->
+        <div class="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border border-gray-100 hover:border-indigo-300 transform hover:-translate-y-0.5">
+            <div class="flex justify-between items-start mb-4">
+                <div class="flex items-center space-x-1">
+                    <!-- Display Star Rating -->
+                    {% for i in range((review.rating or 0)|int) %}
+                        <i data-lucide="star" class="w-6 h-6 icon-star fill-yellow-400 fill-star"></i>
+                    {% endfor %}
+                    {% for i in range(5 - (review.rating or 0)|int) %}
+                        <i data-lucide="star" class="w-6 h-6 text-gray-300"></i>
+                    {% endfor %}
+                    <span class="text-xl font-bold ml-3 text-gray-800">{{ review.rating }} / 5</span>
+                </div>
+                
+                <!-- Sentiment Score Badge (More distinct styling) -->
+                <div class="text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full 
+                    {% if review.sentiment_score is not none and review.sentiment_score >= 0.5 %} bg-green-100 text-green-700 border border-green-300
+                    {% elif review.sentiment_score is not none and review.sentiment_score <= -0.5 %} bg-red-100 text-red-700 border border-red-300
+                    {% else %} bg-gray-100 text-gray-700 border border-gray-300
+                    {% endif %} flex items-center space-x-1">
+                    
+                    <span class="hidden sm:inline">Sentiment:</span>
+                    
+                    {# show author email when available #}
+                    <span class="text-xs text-slate-500">by {{ review.author.email if review.author else 'Anonymous' }}</span>
+                    
+                    <span class="ml-1 font-mono text-gray-500 opacity-80">({% if review.sentiment_score is not none %}{{ "%.2f"|format(review.sentiment_score) }}{% else %}N/A{% endif %})</span>
+                </div>
+            </div>
+            
+            <p class="text-lg text-gray-800 font-medium mb-3">Job Title: {{ review.job_title or '—' }}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <h4 class="font-semibold">Pros</h4>
+                    <p class="text-gray-600">{{ review.pros or 'N/A' }}</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold">Cons</h4>
+                    <p class="text-gray-600">{{ review.cons or 'N/A' }}</p>
+                </div>
+            </div>
+            
+            <p class="mt-4 text-xs text-gray-400 text-right">Reference ID: #{{ review.id }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- No reviews placeholder (styled) -->
+        <div class="text-center p-12 bg-gray-50 rounded-xl text-gray-500 border-2 border-dashed border-gray-200">
+            <i data-lucide="message-square-text" class="w-10 h-10 mx-auto mb-3 text-gray-400"></i>
+            <p class="text-xl font-semibold">No Genuine Reviews Yet</p>
+            <p class="mt-2">Be the first to share your experience and help others!</p>
+        </div>
+    {% endif %}
+
+</section>
+
+<!-- Write a Review Form -->
+<section id="write-review" class="mt-12 bg-white p-6 rounded-xl shadow border border-gray-100">
+    <h3 class="text-2xl font-bold">Write a Review</h3>
+    {% if not current_user.is_authenticated %}
+        <p class="text-sm text-slate-500 mt-1 mb-4">You must <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}" class="text-indigo-600">log in</a> to post a review.</p>
+    {% else %}
+        <p class="text-sm text-slate-500 mt-1 mb-4">Logged in as <strong class="text-indigo-600">{{ current_user.email }}</strong>. Your review will be associated with your account.</p>
+    {% endif %}
+
+    <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                {{ form.rating.label(class_='block text-sm text-slate-700 mb-1') }}
+                {{ form.rating(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                {% if form.rating.errors %}<p class="text-xs text-red-600 mt-1">{{ form.rating.errors[0] }}</p>{% endif %}
+            </div>
+            <div>
+                {{ form.job_title.label(class_='block text-sm text-slate-700 mb-1') }}
+                {{ form.job_title(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                {% if form.job_title.errors %}<p class="text-xs text-red-600 mt-1">{{ form.job_title.errors[0] }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+            <div>
+                {{ form.pros.label(class_='block text-sm text-slate-700 mb-1') }}
+                {{ form.pros(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
+                {% if form.pros.errors %}<p class="text-xs text-red-600 mt-1">{{ form.pros.errors[0] }}</p>{% endif %}
+            </div>
+            <div>
+                {{ form.cons.label(class_='block text-sm text-slate-700 mb-1') }}
+                {{ form.cons(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
+                {% if form.cons.errors %}<p class="text-xs text-red-600 mt-1">{{ form.cons.errors[0] }}</p>{% endif %}
+            </div>
+        </div>
+
+        {% if config.ENABLE_RECAPTCHA and config.RECAPTCHA_SITE_KEY %}
+        <div class="mt-4">
+            <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+            <div class="g-recaptcha" data-sitekey="{{ config.RECAPTCHA_SITE_KEY }}"></div>
+        </div>
+        {% endif %}
+
+        <div class="mt-4 flex justify-end">
+            {{ form.submit(class_='px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700') }}
+        </div>
+    </form>
+</section>
+
+
+</div>
+
+<script>
+// Initialize Lucide icons
+lucide.createIcons();
+</script>
+
+</body>
+</html>

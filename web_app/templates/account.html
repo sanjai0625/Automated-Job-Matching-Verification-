@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Account</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 font-sans">
+  <div class="max-w-2xl mx-auto p-8 mt-12 bg-white rounded-xl shadow">
+    <h1 class="text-2xl font-bold mb-4">My Account</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2">
+        {% for cat, msg in messages %}
+          <div class="px-3 py-2 rounded {{ 'bg-red-50 text-red-700' if cat=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="mt-6 grid grid-cols-1 gap-6">
+      <div class="p-4 border rounded">
+        <h2 class="font-semibold">Phone</h2>
+        <p class="text-sm text-slate-500">Registered phone: <strong>{{ user.phone_number or '—' }}</strong></p>
+        <p class="text-sm mt-1">Verified: <strong>{{ 'Yes' if user.phone_verified else 'No' }}</strong></p>
+        <p class="text-sm">Aadhaar phone matched: <strong>{{ 'Yes' if user.aadhaar_phone_verified else 'No' }}</strong></p>
+
+        <form method="POST" action="{{ url_for('auth.send_otp') }}" class="mt-3">
+          {{ phone_form.hidden_tag() }}
+          <div class="flex gap-2 items-center">
+            {{ phone_form.phone(class_='border rounded p-2 w-full', value=user.phone_number or '') }}
+            {{ phone_form.submit(class_='px-3 py-2 bg-sky-600 text-white rounded') }}
+          </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('auth.confirm_otp') }}" class="mt-2">
+          {{ otp_form.hidden_tag() }}
+          <div class="flex gap-2 items-center">
+            {{ otp_form.otp(class_='border rounded p-2') }}
+            {{ otp_form.submit(class_='px-3 py-2 bg-green-600 text-white rounded') }}
+          </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('auth.verify_aadhaar') }}" class="mt-4">
+          <button type="submit" class="px-3 py-2 bg-indigo-600 text-white rounded">Verify against Aadhaar (mock)</button>
+        </form>
+      </div>
+
+      <div class="p-4 border rounded">
+        <h2 class="font-semibold">Account</h2>
+        <p class="text-sm">Email: <strong>{{ user.email }}</strong></p>
+        <p class="text-sm mt-2"><a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a></p>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

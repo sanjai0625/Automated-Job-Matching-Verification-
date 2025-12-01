@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Companies</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>body{background:#f8fafc}</style>
+</head>
+<body>
+  <div class="max-w-6xl mx-auto px-6 py-10">
+    <header class="flex items-center justify-between mb-8">
+      <h1 class="text-2xl font-bold">Companies</h1>
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('jobs.index') }}" class="text-sky-600 hover:underline">Back to jobs</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="text-sm text-slate-600 hover:underline">Login / Register</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <section class="mb-8">
+      <h2 class="text-xl font-semibold">Top Rated</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+        {% for c in top_companies %}
+        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}" class="bg-white p-4 rounded-lg shadow hover:shadow-lg">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-slate-100 rounded-md flex items-center justify-center">{{ c.name[0] }}</div>
+            <div>
+              <div class="font-semibold">{{ c.name }}</div>
+              <div class="text-xs text-slate-500">Avg rating: {{ c.average_rating if c.average_rating is not none else 'N/A' }}</div>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold mb-4">All companies</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {% for c in companies %}
+        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}" class="bg-white p-4 rounded-lg shadow hover:shadow-lg">
+          <div class="font-semibold">{{ c.name }}</div>
+          <div class="text-xs text-slate-400 mt-1">{{ c.description[:90] if c.description else '' }}</div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</body>
+</html>

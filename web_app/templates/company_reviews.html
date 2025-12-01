@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ company.name }} — Reviews</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+<div class="max-w-4xl mx-auto p-6">
+  <header class="flex items-center justify-between mb-6">
+    <div>
+      <a href="{{ url_for('companies.company_detail', company_id=company.id) }}" class="text-sm text-slate-600 hover:underline">← Back to profile</a>
+      <h1 class="text-2xl font-bold mt-3">{{ company.name }} — Reviews</h1>
+      <div class="text-xs text-slate-400">Showing all public reviews for this company</div>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">View Jobs</a>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('companies.company_detail', company_id=company.id) }}#write-review" class="px-3 py-2 bg-indigo-600 text-white rounded-md">Write a Review</a>
+      {% else %}
+        <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) ~ '#write-review') }}" class="px-3 py-2 border border-indigo-600 text-indigo-600 rounded-md">Login to Review</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="space-y-4">
+    {% if reviews %}
+      {% for review in reviews %}
+      <article class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+        <div class="flex justify-between items-start">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-sm font-semibold">{{ review.author.email[0] if review.author else 'A' }}</div>
+            <div>
+              <div class="font-semibold text-slate-700">{{ review.job_title or '—' }}</div>
+              <div class="text-xs text-slate-400">Rating: {{ review.rating }} / 5 • ID #{{ review.id }}</div>
+            </div>
+          </div>
+          <div class="text-xs text-slate-500">{{ review.created_at.strftime('%Y-%m-%d') }}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+          <div>
+            <h4 class="font-medium text-sm text-slate-600">Pros</h4>
+            <p class="text-slate-700">{{ review.pros }}</p>
+          </div>
+          <div>
+            <h4 class="font-medium text-sm text-slate-600">Cons</h4>
+            <p class="text-slate-700">{{ review.cons }}</p>
+          </div>
+        </div>
+
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="bg-white p-8 rounded-lg text-center border border-dashed border-gray-200">
+        <p class="text-slate-600">No reviews found for this company.</p>
+      </div>
+    {% endif %}
+  </main>
+</div>
+</body>
+</html>

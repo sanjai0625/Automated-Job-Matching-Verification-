@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post a Job</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>body{background-color:#f8fafc}</style>
+</head>
+<body>
+    <div class="max-w-2xl mx-auto mt-16 bg-white p-8 rounded-xl shadow">
+        <div class="flex justify-end mb-3">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+            {% else %}
+                <a href="{{ url_for('auth.login', next=request.path) }}" class="text-sm text-slate-600 hover:underline">Login / Register</a>
+            {% endif %}
+        </div>
+        <h2 class="text-2xl font-semibold text-slate-800 text-center">{{ 'Edit Job' if edit else 'Post a New Job Listing' }}</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="mb-3 px-4 py-2 rounded {{ 'bg-red-100 text-red-700' if category=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="grid grid-cols-1 gap-4">
+                <div>
+                    {{ form.title.label(class_='block text-sm text-slate-700 mb-1') }}
+                    {{ form.title(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                    {% if form.title.errors %}<p class="text-xs text-red-600 mt-1">{{ form.title.errors[0] }}</p>{% endif %}
+                </div>
+
+                <div>
+                    {{ form.company.label(class_='block text-sm text-slate-700 mb-1') }}
+                    {{ form.company(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                    {% if form.company.errors %}<p class="text-xs text-red-600 mt-1">{{ form.company.errors[0] }}</p>{% endif %}
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        {{ form.location.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.location(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                        {% if form.location.errors %}<p class="text-xs text-red-600 mt-1">{{ form.location.errors[0] }}</p>{% endif %}
+                    </div>
+
+                    <div>
+                        {{ form.salary.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.salary(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                        {% if form.salary.errors %}<p class="text-xs text-red-600 mt-1">{{ form.salary.errors[0] }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    {{ form.description.label(class_='block text-sm text-slate-700 mb-1') }}
+                    {{ form.description(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=6) }}
+                    {% if form.description.errors %}<p class="text-xs text-red-600 mt-1">{{ form.description.errors[0] }}</p>{% endif %}
+                </div>
+
+                <div class="flex justify-end">
+                    {{ form.submit(class_='px-4 py-2 bg-sky-600 rounded-md text-white hover:bg-sky-700', value=('Update Listing' if edit else 'Submit Listing')) }}
+                </div>
+            </div>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-slate-500"><a href="{{ url_for('jobs.index') }}" class="hover:underline">Back to Listings</a></p>
+    </div>
+    <!-- Tailwind is loaded via CDN above -->
+</body>
+</html>

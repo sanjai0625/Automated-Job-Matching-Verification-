@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fake Job Portal - Select Company</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .card {
+            width: 450px;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+        }
+        .btn-custom {
+            background-color: #2575fc;
+            border: none;
+        }
+        .btn-custom:hover {
+            background-color: #125ad0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card bg-light text-dark">
+    <h2 class="text-center mb-4">Select a Company</h2>
+
+    <form action="/" method="GET" onsubmit="return false;"> 
+        <select class="form-select mb-4" id="companySelect">
+            <option disabled selected value="">-- Choose a Company --</option>
+            {% for c in companies %}
+                <option value="{{ c.company_id }}">{{ c.company_name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="button" class="btn btn-custom w-100 text-white" onclick="goToCompany()">
+            View Reviews
+        </button>
+    </form>
+</div>
+
+<script>
+    function goToCompany() {
+        const id = document.getElementById("companySelect").value;
+        // Check if a valid ID (not the initial empty string or 'undefined') was selected
+        if (id) {
+            window.location.href = `/company/${id}`;
+        } else {
+            alert("Please select a company first.");
+        }
+    }
+</script>
+
+</body>
+</html>

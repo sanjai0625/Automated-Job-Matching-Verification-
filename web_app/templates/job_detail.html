@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ job.title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>body{background-color:#f8fafc}</style>
+</head>
+<body>
+    <div class="max-w-3xl mx-auto mt-12 bg-white p-8 rounded-xl shadow">
+        <header class="border-b pb-4 mb-6 flex items-center justify-between">
+            <h1 class="job-title text-2xl font-semibold text-slate-800">{{ job.title }}</h1>
+            <h2 class="text-sm text-slate-500 mt-1">{{ job.company }} — {{ job.location }}</h2>
+            <div class="ml-4">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login', next=url_for('jobs.detail', job_id=job.id)) }}" class="text-sm text-slate-600 hover:underline">Login / Register</a>
+                {% endif %}
+            </div>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-2 mt-2">
+                    {% for cat, msg in messages %}
+                        <div class="px-3 py-2 rounded {{ 'bg-red-100 text-red-700' if cat=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="prose max-w-none text-slate-700">
+            <h4 class="text-sm font-semibold text-slate-700">Description</h4>
+            <p class="mt-2 text-sm text-slate-600">{{ job.description }}</p>
+
+            <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-700">Compensation</h4>
+                    <p class="mt-2 text-green-600 font-semibold">Salary: ${{ '%.2f'|format(job.salary) if job.salary is not none else 'Competitive' }}</p>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-700">Details</h4>
+                    <p class="mt-2 text-xs text-slate-500">Posted by: <strong class="text-slate-700">{{ job.poster.email }}</strong></p>
+                    <p class="text-xs text-slate-400">Posted on: {{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trust / vouch/report actions -->
+        <div class="mt-6 bg-gray-50 p-4 rounded-lg border border-gray-100 mb-6 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="text-sm text-slate-700">Trust score: <strong>{{ job.trust_score }}</strong></div>
+                <div class="text-xs text-slate-500">({{ job.vouch_count or 0 }} vouches · {{ job.report_count or 0 }} reports)</div>
+            </div>
+            <div class="flex items-center gap-2">
+                <form method="POST" action="{{ url_for('jobs.vote', job_id=job.id) }}">
+                    <input type="hidden" name="vote" value="vouch">
+                    <button class="px-3 py-1 rounded-md bg-green-600 text-white text-sm" {% if not current_user.is_authenticated %}disabled{% endif %}>Vouch</button>
+                </form>
+                <form method="POST" action="{{ url_for('jobs.vote', job_id=job.id) }}">
+                    <input type="hidden" name="vote" value="report">
+                    <button class="px-3 py-1 rounded-md bg-red-600 text-white text-sm" {% if not current_user.is_authenticated %}disabled{% endif %}>Report Fake</button>
+                </form>
+            </div>
+        </div>
+
+        {% if job.is_suspected_scam() %}
+            <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-md text-sm text-yellow-800">⚠️ This listing is suspected to be a scam based on community reports. Click reveal to continue.</div>
+        {% endif %}
+
+        <div class="mt-8 flex items-center justify-between">
+        {% if current_user.is_authenticated and current_user.id == job.user_id %}
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('jobs.edit', job_id=job.id) }}" class="px-3 py-1 rounded-md bg-sky-100 text-sky-700 text-sm">Edit</a>
+                <form method="POST" action="{{ url_for('jobs.delete', job_id=job.id) }}" onsubmit="return confirm('Delete this job?');">
+                    <button type="submit" class="px-3 py-1 rounded-md bg-red-600 text-white text-sm hover:bg-red-700">Delete</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <p class="mt-6"><a href="{{ url_for('jobs.index') }}" class="text-sm text-slate-600 hover:underline">Back to Listings</a></p>
+        </div>
+
+        <!-- Comments -->
+        <div class="max-w-3xl mx-auto mt-8 bg-white p-6 rounded-lg shadow">
+            <h3 class="font-semibold mb-3">Comments</h3>
+            {% if job.comments %}
+                <ul class="space-y-3">
+                    {% for c in job.comments %}
+                        <li class="border p-3 rounded">
+                            <div class="text-xs text-slate-500">{{ c.author.email if c.author else 'Anonymous' }} — {{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                            <div class="mt-1 text-sm text-slate-700">{{ c.text }}</div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-sm text-slate-500">No comments yet.</p>
+            {% endif %}
+
+            <div class="mt-4">
+                <h4 class="text-sm font-medium mb-2">Add a comment</h4>
+                <form method="POST" action="{{ url_for('jobs.comment', job_id=job.id) }}">
+                    {{ form.hidden_tag() }}
+                    {{ form.text(class_='w-full rounded-md border-gray-200 p-2') }}
+                    {% if form.text.errors %}<div class="text-xs text-red-600 mt-1">{{ form.text.errors[0] }}</div>{% endif %}
+                    <div class="mt-2 flex justify-end">
+                        {{ form.submit(class_='px-3 py-1 rounded bg-sky-600 text-white') }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Tailwind is loaded via CDN in other templates where needed -->
+</body>
+</html>
