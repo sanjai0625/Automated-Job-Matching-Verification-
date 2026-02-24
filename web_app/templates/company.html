@@ -1,243 +1,678 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ company.name }} Reviews</title>
-<!-- Load Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com"></script>
-<!-- Load Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
-body {
-font-family: 'Inter', sans-serif;
-/* Lighter background for better contrast */
-background-color: #fcfcfd;
-}
-/* Ensure the yellow star color is vibrant */
-.icon-star { color: #facc15; }
-.fill-star { fill: #facc15; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ company.name }} Reviews</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Lighter background for better contrast */
+            background-color: #fcfcfd;
+        }
+
+        /* Ensure the yellow star color is vibrant */
+        .icon-star {
+            color: #facc15;
+        }
+
+        .fill-star {
+            fill: #facc15;
+        }
+    </style>
 </head>
+
 <body class="min-h-screen">
 
-<div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
 
-<!-- Header and Navigation -->
-<header class="mb-10 flex justify-between items-center pb-4 border-b border-gray-200">
-    <h1 class="text-2xl font-semibold text-gray-600 hover:text-indigo-600 transition duration-150">
-        <!-- Back Button -->
-            <a href="{{ url_for('companies.list_companies') }}" class="flex items-center space-x-2">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i>
-            <span>Back to Companies</span>
-        </a>
-    </h1>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
+        <!-- Header and Navigation -->
+        <header class="mb-10 flex justify-between items-center pb-4 border-b border-gray-200">
+            <h1 class="text-2xl font-semibold text-gray-600 hover:text-indigo-600 transition duration-150">
+                <!-- Back Button -->
+                <a href="{{ url_for('companies.list_companies') }}" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 transition duration-150">
+                    <i data-lucide="arrow-left" class="w-7 h-7"></i>
+                    <span class="text-lg">Back to Companies</span>
+                </a>
+            </h1>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
             <div class="space-y-3 mt-4 w-full">
                 {% for cat, msg in messages %}
-                    <div class="px-4 py-2 rounded {{ 'bg-red-50 text-red-700' if cat=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
+                <div
+                    class="px-4 py-2 rounded {{ 'bg-red-50 text-red-700' if cat=='danger' else 'bg-green-50 text-green-700' }}">
+                    {{ msg }}</div>
                 {% endfor %}
             </div>
-        {% endif %}
-    {% endwith %}
-    <!-- Actions / Auth -->
-    <nav class="flex items-center gap-3">
-        {% if current_user.is_authenticated %}
-            <a href="{{ url_for('companies.company_detail', company_id=company.id) }}#write-review" 
-                class="flex items-center space-x-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl 
+            {% endif %}
+            {% endwith %}
+            <!-- Actions / Auth -->
+            <nav class="flex items-center gap-3">
+                {% if current_user.is_authenticated %}
+                {% if not current_user.user_purpose or current_user.user_purpose != 'post_job' %}
+                <a href="{{ url_for('companies.company_detail', company_id=company.id) }}#write-review"
+                    class="flex items-center space-x-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl 
                       shadow-lg shadow-indigo-300/50 hover:bg-indigo-700 transition duration-200 transform hover:scale-105">
-                <i data-lucide="pencil-line" class="w-5 h-5"></i>
-                <span>Write a Review</span>
-            </a>
-            <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
-            <a href="{{ url_for('companies.company_reviews', company_id=company.id) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">All Reviews</a>
-            <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">View Jobs</a>
-        {% else %}
-            <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}" 
-                class="px-4 py-2 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50" title="Login to write a review">Login / Register to Review</a>
-        {% endif %}
-    </nav>
-</header>
+                    <i data-lucide="pencil-line" class="w-5 h-5"></i>
+                    <span>Write a Review</span>
+                </a>
+                {% endif %}
+                {% if not current_user.user_purpose or current_user.user_purpose != 'write_review' %}
+                <a href="{{ url_for('jobs.post') }}?company={{ company.name|urlencode }}"
+                    class="flex items-center space-x-2 px-6 py-3 bg-green-600 text-white font-semibold rounded-xl 
+                      shadow-lg shadow-green-300/50 hover:bg-green-700 transition duration-200 transform hover:scale-105">
+                    <i data-lucide="briefcase" class="w-5 h-5"></i>
+                    <span>Post a Job</span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+                <a href="{{ url_for('companies.company_reviews', company_id=company.id) }}"
+                    class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">All Reviews</a>
+                <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}"
+                    class="px-3 py-2 bg-white border border-slate-200 rounded-md hover:shadow">View Jobs</a>
+                {% if expired_jobs %}
+                <a href="#old-job-postings-section" onclick="revealOldJobs()"
+                    class="flex items-center gap-1 px-3 py-2 bg-amber-50 border border-amber-300 text-amber-700 font-semibold rounded-md hover:bg-amber-100 hover:shadow transition duration-150">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    Old Job Postings
+                    <span class="ml-1 bg-amber-200 text-amber-800 text-xs px-1.5 py-0.5 rounded-full">{{
+                        expired_jobs|length }}</span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('companies.career_predictor', company_id=company.id) }}"
+                    class="px-3 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-md hover:shadow-lg transform hover:scale-105 transition duration-200">
+                    <i data-lucide="brain" class="w-4 h-4 inline mr-1"></i>
+                    Career Predictor
+                </a>
+                {% else %}
+                <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}"
+                    class="px-4 py-2 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50"
+                    title="Login to write a review">Login / Register to Review</a>
+                {% endif %}
+            </nav>
+        </header>
 
-<!-- Company Name and Real Rating Card (Main Focus Card) -->
-<div class="bg-white p-8 rounded-2xl shadow-2xl mb-12 border-t-8 border-indigo-600 transform transition duration-300 hover:shadow-indigo-400/50">
-    <div class="flex items-center gap-4 mb-2">
-        {% if company.logo_url %}
-            <img src="{{ company.logo_url }}" alt="{{ company.name }} logo" class="w-14 h-14 rounded-md object-cover border" />
-        {% else %}
-            <div class="w-14 h-14 rounded-md bg-slate-100 flex items-center justify-center text-xl font-semibold">{{ company.name[:2].upper() }}</div>
-        {% endif %}
-        <h2 class="text-4xl font-extrabold text-gray-900 leading-tight">{{ company.name }}</h2>
-        {% if company.is_verified %}
-            <span class="ml-3 inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-green-100 text-green-800 border border-green-200">Verified • <strong class="ml-2">Owner</strong></span>
-        {% endif %}
-    </div>
-    <p class="text-indigo-500 text-lg mb-6 tracking-wide">Customer Review Analysis</p>
-    
-    <div class="flex flex-col sm:flex-row items-center justify-between p-6 bg-indigo-50/70 rounded-xl border border-indigo-200">
-        <div class="mb-4 sm:mb-0">
-            <span class="text-xl font-medium text-indigo-700">Real Average Rating (Genuine Reviews):</span>
-            <p class="text-sm text-gray-500 mt-1">Based on <strong>{{ reviews|length }}</strong> verified submission(s).</p>
-        </div>
-        <div class="flex items-center space-x-3">
-            <!-- Real Rating Display (Bigger and bolder) -->
-            <span class="text-6xl font-extrabold text-indigo-800">{{ real_rating }}</span>
-            <div class="ml-4 text-sm text-slate-500">
-                <div class="text-xs">Sentiment Rating</div>
-                <div class="font-semibold">{{ company.sentiment_rating or 'N/A' }} / 5</div>
+        <!-- Company Name and Real Rating Card (Main Focus Card) -->
+        <div
+            class="bg-white p-8 rounded-2xl shadow-2xl mb-12 border-t-8 border-indigo-600 transform transition duration-300 hover:shadow-indigo-400/50">
+            <div class="flex items-center gap-4 mb-2">
+                {% if company.logo_url %}
+                <img src="{{ company.logo_url }}" alt="{{ company.name }} logo"
+                    class="w-14 h-14 rounded-md object-cover border" />
+                {% else %}
+                <div class="w-14 h-14 rounded-md bg-slate-100 flex items-center justify-center text-xl font-semibold">{{
+                    company.name[:2].upper() }}</div>
+                {% endif %}
+                <div class="flex-1">
+                    <h2 class="text-4xl font-extrabold text-gray-900 leading-tight">{{ company.name }}</h2>
+                    {% if company.careers_url %}
+                    <a href="{{ company.careers_url }}" target="_blank" rel="noopener" 
+                        class="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        Official Careers Page
+                    </a>
+                    {% endif %}
+                </div>
+                {% if company.is_verified %}
+                <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-green-100 text-green-800 border border-green-200">Verified
+                    • <strong class="ml-2">Owner</strong></span>
+                {% endif %}
             </div>
-            <i data-lucide="star" class="w-10 h-10 icon-star fill-yellow-400"></i>
-        </div>
-    </div>
+            <p class="text-indigo-500 text-lg mb-6 tracking-wide">Customer Review Analysis</p>
 
-        <!-- owner actions (upload logo / claim) -->
-        <div class="mt-4 flex items-center justify-between">
-            {% if current_user.is_authenticated and company.owner_id and company.owner_id == current_user.id %}
-                <form method="POST" action="{{ url_for('companies.company_upload_logo', company_id=company.id) }}" enctype="multipart/form-data">
-                        <label class="text-sm text-slate-600 mr-2">Upload logo:</label>
-                        <input type="file" name="logo" accept="image/*" class="inline-block" />
-                        <button type="submit" class="ml-2 px-3 py-1 rounded bg-sky-600 text-white">Upload</button>
+            <div
+                class="flex flex-col sm:flex-row items-center justify-between p-6 bg-indigo-50/70 rounded-xl border border-indigo-200">
+                <div class="mb-4 sm:mb-0">
+                    <span class="text-xl font-medium text-indigo-700">Real Average Rating (Genuine Reviews):</span>
+                    <p class="text-sm text-gray-500 mt-1">Based on <strong>{{ reviews|length }}</strong> verified
+                        submission(s).</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <!-- Real Rating Display (Bigger and bolder) -->
+                    <span class="text-6xl font-extrabold text-indigo-800">{{ real_rating }}</span>
+                    <div class="ml-4 text-sm text-slate-500">
+                        <div class="text-xs">Sentiment Rating</div>
+                        <div class="font-semibold">{{ company.sentiment_rating or 'N/A' }} / 5</div>
+                    </div>
+                    <i data-lucide="star" class="w-10 h-10 icon-star fill-yellow-400"></i>
+                </div>
+            </div>
+
+            <!-- owner actions (upload logo / claim) -->
+            <div class="mt-4 flex flex-col gap-3">
+                {% if current_user.is_authenticated and company.owner_id and company.owner_id == current_user.id %}
+                <form method="POST" action="{{ url_for('companies.company_upload_logo', company_id=company.id) }}"
+                    enctype="multipart/form-data" class="flex items-center gap-2">
+                    <label class="text-sm text-slate-600">Upload logo:</label>
+                    <input type="file" name="logo" accept="image/*" class="inline-block" />
+                    <button type="submit" class="px-3 py-1 rounded bg-sky-600 text-white">Upload</button>
                 </form>
-            {% elif current_user.is_authenticated and not company.owner_id %}
+                <form method="POST" action="{{ url_for('companies.company_set_careers_url', company_id=company.id) }}"
+                    class="flex items-center gap-2">
+                    <label class="text-sm text-slate-600">Official careers URL:</label>
+                    <input type="url" name="careers_url" value="{{ company.careers_url or '' }}" placeholder="https://company.com/careers"
+                        class="flex-1 px-3 py-1 rounded border border-gray-300" />
+                    <button type="submit" class="px-3 py-1 rounded bg-blue-600 text-white">Save</button>
+                </form>
+                {% elif current_user.is_authenticated and not company.owner_id %}
                 <form method="POST" action="{{ url_for('companies.company_claim', company_id=company.id) }}">
-                        <button type="submit" class="px-3 py-1 rounded border border-indigo-600 text-indigo-600">Claim this company</button>
+                    <button type="submit" class="px-3 py-1 rounded border border-indigo-600 text-indigo-600">Claim this
+                        company</button>
                 </form>
+                {% endif %}
+            </div>
+
+            {% if total_reviews is not none and total_reviews > reviews|length %}
+            <div class="flex items-center bg-red-50 p-3 rounded-lg mt-4 border border-red-200">
+                <i data-lucide="shield-off" class="w-5 h-5 text-red-600 mr-2 flex-shrink-0"></i>
+                <p class="text-sm text-red-700 font-medium">
+                    Warning: <strong>{{ total_reviews - reviews|length }}</strong> review(s) were hidden due to
+                    fraudulent activity detection.
+                </p>
+            </div>
             {% endif %}
         </div>
-    
-    {% if total_reviews is not none and total_reviews > reviews|length %}
-    <div class="flex items-center bg-red-50 p-3 rounded-lg mt-4 border border-red-200">
-        <i data-lucide="shield-off" class="w-5 h-5 text-red-600 mr-2 flex-shrink-0"></i>
-            <p class="text-sm text-red-700 font-medium">
-            Warning: <strong>{{ total_reviews - reviews|length }}</strong> review(s) were hidden due to fraudulent activity detection.
-        </p>
-    </div>
-    {% endif %}
-</div>
 
-<!-- Reviews List -->
-<section class="space-y-8">
-    <h3 class="text-3xl font-bold text-gray-800 border-b pb-3">Genuine Customer Reviews</h3>
-    
-    {% if reviews %}
-        {% for review in reviews %}
-        <!-- Individual Review Card -->
-        <div class="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border border-gray-100 hover:border-indigo-300 transform hover:-translate-y-0.5">
-            <div class="flex justify-between items-start mb-4">
-                <div class="flex items-center space-x-1">
-                    <!-- Display Star Rating -->
-                    {% for i in range((review.rating or 0)|int) %}
-                        <i data-lucide="star" class="w-6 h-6 icon-star fill-yellow-400 fill-star"></i>
-                    {% endfor %}
-                    {% for i in range(5 - (review.rating or 0)|int) %}
-                        <i data-lucide="star" class="w-6 h-6 text-gray-300"></i>
-                    {% endfor %}
-                    <span class="text-xl font-bold ml-3 text-gray-800">{{ review.rating }} / 5</span>
+        <!-- Job Postings Section -->
+        <section class="bg-white p-6 rounded-xl shadow-lg mb-8 border border-gray-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-gray-800">Job Postings</h3>
+                <div class="flex items-center gap-2">
+                    {% if expired_jobs %}
+                    <button onclick="toggleOldJobsSection()"
+                        class="flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-300 text-amber-700 font-semibold rounded-lg hover:bg-amber-100 transition duration-150">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8l1 12a2 2 0 002 2h8a2 2 0 002-2L19 8" />
+                        </svg>
+                        Old Job Postings
+                        <span class="bg-amber-200 text-amber-800 text-xs font-bold px-1.5 py-0.5 rounded-full">{{
+                            expired_jobs|length }}</span>
+                    </button>
+                    {% endif %}
+                    {% if current_user.is_authenticated %}
+                    {% set has_reviews = current_user.reviews|length > 0 %}
+                    {% if not has_reviews and (not current_user.user_purpose or current_user.user_purpose !=
+                    'write_review') %}
+                    <a href="{{ url_for('jobs.post', company=company.name) }}"
+                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Post a Job</a>
+                    {% endif %}
+                    {% else %}
+                    <a href="{{ url_for('auth.login', next=url_for('jobs.post', company=company.name)) }}"
+                        class="px-4 py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50">Login to
+                        Post Job</a>
+                    {% endif %}
                 </div>
-                
-                <!-- Sentiment Score Badge (More distinct styling) -->
-                <div class="text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full 
+            </div>
+
+            {% if jobs %}
+            <div class="space-y-4" id="active-jobs-list">
+                {% for job in jobs %}
+                <div
+                    class="border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow duration-200 relative overflow-hidden">
+                    <!-- Urgency stripe -->
+                    <div class="absolute top-0 left-0 w-1 h-full
+                        {% if job.deadline %}
+                            {% set days_left = ((job.deadline - now).days) if now is defined else 999 %}
+                            bg-green-400
+                        {% else %}bg-indigo-300{% endif %}
+                        rounded-l-xl" id="stripe-{{ job.id }}"></div>
+
+                    <div class="pl-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                            <h4 class="font-bold text-lg text-gray-900">{{ job.title }}</h4>
+                            {% if job.deadline %}
+                            <span class="deadline-badge text-xs font-semibold px-3 py-1 rounded-full border"
+                                data-deadline="{{ job.deadline.isoformat() }}" id="badge-{{ job.id }}">
+                                Loading...
+                            </span>
+                            {% else %}
+                            <span
+                                class="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-500 border border-gray-200">No
+                                deadline</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="text-gray-500 text-sm">{{ job.location }}</p>
+                        {% if job.salary %}
+                        <p class="text-green-600 font-semibold text-sm mt-1">{{ job.salary }}</p>
+                        {% endif %}
+                        <p class="text-sm text-gray-500 mt-2 leading-relaxed">{{ job.description[:180] }}{% if
+                            job.description|length > 180 %}...{% endif %}</p>
+
+                        <div class="flex items-center justify-between mt-3">
+                            {% if job.external_url %}
+                            <div class="flex items-center gap-3">
+                                <a href="{{ job.external_url }}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-green-600 text-white rounded-md text-sm hover:bg-green-700">Apply on Official Site</a>
+                                <a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium hover:underline">View Details</a>
+                            </div>
+                            {% else %}
+                            <a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium hover:underline">View Details &rarr;</a>
+                            {% endif %}
+                            {% if job.deadline %}
+                            <span class="text-xs text-gray-400">Deadline: {{ job.deadline.strftime('%d %b %Y') }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-4">
+                <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}"
+                    class="text-indigo-600 hover:underline text-sm">View All Active Jobs &rarr;</a>
+            </div>
+            {% else %}
+            <p class="text-gray-500 py-4 text-center">No active job postings for this company.</p>
+            {% endif %}
+
+            <!-- Old / Expired & No-Deadline Job Postings -->
+            {% if expired_jobs %}
+            <div class="mt-6 border-t border-amber-100 pt-5" id="old-job-postings-section">
+                <!-- Header row with toggle button -->
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="toggleOldJobs()" id="old-jobs-btn"
+                        class="flex items-center gap-2 font-semibold text-amber-700 hover:text-amber-900 transition-colors">
+                        <span
+                            class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 border border-amber-300">
+                            <svg id="old-jobs-chevron" class="w-4 h-4 transition-transform duration-200" fill="none"
+                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8l1 12a2 2 0 002 2h8a2 2 0 002-2L19 8" />
+                        </svg>
+                        Old Job Postings
+                        <span class="ml-1 bg-amber-200 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full">{{
+                            expired_jobs|length }}</span>
+                    </button>
+                    <span class="text-xs text-gray-400 italic">No active deadline — for reference only</span>
+                </div>
+
+                <div id="old-jobs-list" class="hidden mt-3 space-y-3">
+                    {% for job in expired_jobs %}
+                    <div
+                        class="border border-amber-100 bg-amber-50/40 rounded-xl p-4 relative overflow-hidden group hover:bg-amber-50 transition-colors duration-150">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-amber-300 rounded-l-xl"></div>
+                        <div class="pl-3">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <h4 class="font-semibold text-gray-500 line-through decoration-amber-400">{{ job.title
+                                    }}</h4>
+                                {% if job.deadline %}
+                                <span
+                                    class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700 border border-amber-200">
+                                    ⏰ Expired {{ job.deadline.strftime('%d %b %Y') }}
+                                </span>
+                                {% else %}
+                                <span
+                                    class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-500 border border-gray-200">
+                                    📋 No Deadline
+                                </span>
+                                {% endif %}
+                            </div>
+                            <p class="text-gray-400 text-sm mt-1">{{ job.location }}{% if job.salary %} &bull; <span
+                                    class="text-gray-400">{{ job.salary }}</span>{% endif %}</p>
+                            <p class="text-xs text-gray-400 mt-1 leading-relaxed">{{ job.description[:120] }}{% if
+                                job.description|length > 120 %}...{% endif %}</p>
+                            <a href="{{ url_for('jobs.detail', job_id=job.id) }}"
+                                class="text-amber-600 hover:text-amber-800 text-xs mt-2 inline-block hover:underline font-medium">View
+                                Details &rarr;</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+
+        <!-- Reviews List -->
+        <section class="space-y-8">
+            <h3 class="text-3xl font-bold text-gray-800 border-b pb-3">Genuine Customer Reviews</h3>
+
+            {% if reviews %}
+            {% for review in reviews %}
+            <!-- Individual Review Card -->
+            <div
+                class="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border border-gray-100 hover:border-indigo-300 transform hover:-translate-y-0.5">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center space-x-1">
+                        <!-- Display Star Rating -->
+                        {% for i in range((review.rating or 0)|int) %}
+                        <i data-lucide="star" class="w-6 h-6 icon-star fill-yellow-400 fill-star"></i>
+                        {% endfor %}
+                        {% for i in range(5 - (review.rating or 0)|int) %}
+                        <i data-lucide="star" class="w-6 h-6 text-gray-300"></i>
+                        {% endfor %}
+                        <span class="text-xl font-bold ml-3 text-gray-800">{{ review.rating }} / 5</span>
+                    </div>
+
+                    <!-- Sentiment Score Badge (More distinct styling) -->
+                    <div class="text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full 
                     {% if review.sentiment_score is not none and review.sentiment_score >= 0.5 %} bg-green-100 text-green-700 border border-green-300
                     {% elif review.sentiment_score is not none and review.sentiment_score <= -0.5 %} bg-red-100 text-red-700 border border-red-300
                     {% else %} bg-gray-100 text-gray-700 border border-gray-300
                     {% endif %} flex items-center space-x-1">
-                    
-                    <span class="hidden sm:inline">Sentiment:</span>
-                    
-                    {# show author email when available #}
-                    <span class="text-xs text-slate-500">by {{ review.author.email if review.author else 'Anonymous' }}</span>
-                    
-                    <span class="ml-1 font-mono text-gray-500 opacity-80">({% if review.sentiment_score is not none %}{{ "%.2f"|format(review.sentiment_score) }}{% else %}N/A{% endif %})</span>
+
+                        <span class="hidden sm:inline">Sentiment:</span>
+
+                        {# show author email when available #}
+                        <span class="text-xs text-slate-500">by {{ review.author.email if review.author else 'Anonymous'
+                            }}</span>
+
+                        <span class="ml-1 font-mono text-gray-500 opacity-80">({% if review.sentiment_score is not none
+                            %}{{ "%.2f"|format(review.sentiment_score) }}{% else %}N/A{% endif %})</span>
+                    </div>
                 </div>
+
+                <p class="text-lg text-gray-800 font-medium mb-3">Job Title: {{ review.job_title or '—' }}</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <h4 class="font-semibold">Pros</h4>
+                        <p class="text-gray-600">{{ review.pros or 'N/A' }}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">Cons</h4>
+                        <p class="text-gray-600">{{ review.cons or 'N/A' }}</p>
+                    </div>
+                </div>
+
+                <p class="mt-4 text-xs text-gray-400 text-right">Reference ID: #{{ review.id }}</p>
+            </div>
+            {% endfor %}
+            {% else %}
+            <!-- No reviews placeholder (styled) -->
+            <div class="text-center p-12 bg-gray-50 rounded-xl text-gray-500 border-2 border-dashed border-gray-200">
+                <i data-lucide="message-square-text" class="w-10 h-10 mx-auto mb-3 text-gray-400"></i>
+                <p class="text-xl font-semibold">No Genuine Reviews Yet</p>
+                <p class="mt-2">Be the first to share your experience and help others!</p>
+            </div>
+            {% endif %}
+
+        </section>
+
+        <!-- Write a Review Form -->
+        <section id="write-review" class="mt-12 bg-white p-6 rounded-xl shadow border border-gray-100">
+            {% if current_user.is_authenticated and current_user.user_purpose == 'post_job' %}
+            <div class="text-center p-8 bg-gray-50 rounded-lg">
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Job Poster Account</h3>
+                <p class="text-gray-600">You are currently logged in as a Job Poster. This account type cannot write
+                    reviews.</p>
+            </div>
+            {% else %}
+            <h3 class="text-2xl font-bold">Write a Review</h3>
+            {% if not current_user.is_authenticated %}
+            <p class="text-sm text-slate-500 mt-1 mb-4">You must <a
+                    href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}"
+                    class="text-indigo-600">log in</a> to post a review.</p>
+            {% else %}
+            <p class="text-sm text-slate-500 mt-1 mb-4">Logged in as <strong class="text-indigo-600">{{
+                    current_user.email }}</strong>. Your review will be associated with your account.</p>
+            {% endif %}
+
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        {{ form.rating.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.rating(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                        {% if form.rating.errors %}<p class="text-xs text-red-600 mt-1">{{ form.rating.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {{ form.job_title.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.job_title(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
+                        {% if form.job_title.errors %}<p class="text-xs text-red-600 mt-1">{{ form.job_title.errors[0]
+                            }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                    <div>
+                        {{ form.pros.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.pros(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
+                        {% if form.pros.errors %}<p class="text-xs text-red-600 mt-1">{{ form.pros.errors[0] }}</p>{%
+                        endif %}
+                    </div>
+                    <div>
+                        {{ form.cons.label(class_='block text-sm text-slate-700 mb-1') }}
+                        {{ form.cons(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
+                        {% if form.cons.errors %}<p class="text-xs text-red-600 mt-1">{{ form.cons.errors[0] }}</p>{%
+                        endif %}
+                    </div>
+                </div>
+
+                {% if config.ENABLE_RECAPTCHA and config.RECAPTCHA_SITE_KEY %}
+                <div class="mt-4">
+                    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+                    <div class="g-recaptcha" data-sitekey="{{ config.RECAPTCHA_SITE_KEY }}"></div>
+                </div>
+                {% endif %}
+
+                <div class="mt-4 flex justify-end">
+                    {{ form.submit(class_='px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700') }}
+                </div>
+            </form>
+            {% endif %}
+        </section>
+
+        <!-- Company Links Footer -->
+        <section class="mt-12 py-8 border-t-2 border-gray-200">
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-8 rounded-xl border border-blue-200">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                    <i data-lucide="link-2" class="w-6 h-6 text-blue-600"></i>
+                    Official Company Links
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% if company.website %}
+                    <a href="{{ company.website }}" target="_blank" rel="noopener"
+                        class="flex items-center gap-3 p-4 bg-white rounded-lg border border-gray-200 hover:border-blue-400 hover:shadow-md transition duration-200">
+                        <i data-lucide="globe" class="w-5 h-5 text-blue-600 flex-shrink-0"></i>
+                        <div>
+                            <div class="font-semibold text-gray-800">Company Website</div>
+                            <div class="text-xs text-gray-500">{{ company.website }}</div>
+                        </div>
+                        <i data-lucide="external-link" class="w-4 h-4 text-gray-400 ml-auto"></i>
+                    </a>
+                    {% endif %}
+                    
+                    {% if company.careers_url %}
+                    <a href="{{ company.careers_url }}" target="_blank" rel="noopener"
+                        class="flex items-center gap-3 p-4 bg-white rounded-lg border-2 border-green-400 hover:border-green-600 hover:shadow-md transition duration-200 ring-1 ring-green-100">
+                        <i data-lucide="briefcase" class="w-5 h-5 text-green-600 flex-shrink-0"></i>
+                        <div>
+                            <div class="font-semibold text-gray-800">Official Job Postings</div>
+                            <div class="text-xs text-gray-500">{{ company.careers_url }}</div>
+                        </div>
+                        <i data-lucide="external-link" class="w-4 h-4 text-green-600 ml-auto"></i>
+                    </a>
+                    {% else %}
+                    <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200 opacity-60">
+                        <i data-lucide="briefcase" class="w-5 h-5 text-gray-400 flex-shrink-0"></i>
+                        <div>
+                            <div class="font-semibold text-gray-600">Job Postings Link</div>
+                            <div class="text-xs text-gray-500">Not available yet</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                {% if not company.website and not company.careers_url %}
+                <p class="text-gray-500 text-center py-6">No external links available for this company yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Latest External Job Postings Section -->
+        {% if external_jobs %}
+        <section class="mt-8 py-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-6 h-6 text-purple-600"></i>
+                Latest Job Postings from External Sources
+            </h3>
+            
+            <div class="grid grid-cols-1 gap-4">
+                {% for job in external_jobs %}
+                <div class="bg-white p-5 rounded-lg border border-purple-200 hover:shadow-md transition-shadow duration-200">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <h4 class="font-bold text-gray-900 text-lg">{{ job.title }}</h4>
+                                {% if job.external_source %}
+                                <span class="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
+                                    {{ job.external_source|upper }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">📍 {{ job.location }}</p>
+                            <p class="text-sm text-gray-700 leading-relaxed">{{ job.description[:150] }}{% if job.description|length > 150 %}...{% endif %}</p>
+                        </div>
+                        <div class="flex-shrink-0">
+                            {% if job.external_url %}
+                            <a href="{{ job.external_url }}" target="_blank" rel="noopener" 
+                                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm font-semibold transition">
+                                Apply Now
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('jobs.detail', job_id=job.id) }}" 
+                                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-semibold transition">
+                                View Details
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
             </div>
             
-            <p class="text-lg text-gray-800 font-medium mb-3">Job Title: {{ review.job_title or '—' }}</p>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <h4 class="font-semibold">Pros</h4>
-                    <p class="text-gray-600">{{ review.pros or 'N/A' }}</p>
-                </div>
-                <div>
-                    <h4 class="font-semibold">Cons</h4>
-                    <p class="text-gray-600">{{ review.cons or 'N/A' }}</p>
-                </div>
-            </div>
-            
-            <p class="mt-4 text-xs text-gray-400 text-right">Reference ID: #{{ review.id }}</p>
-        </div>
-        {% endfor %}
-    {% else %}
-        <!-- No reviews placeholder (styled) -->
-        <div class="text-center p-12 bg-gray-50 rounded-xl text-gray-500 border-2 border-dashed border-gray-200">
-            <i data-lucide="message-square-text" class="w-10 h-10 mx-auto mb-3 text-gray-400"></i>
-            <p class="text-xl font-semibold">No Genuine Reviews Yet</p>
-            <p class="mt-2">Be the first to share your experience and help others!</p>
-        </div>
-    {% endif %}
-
-</section>
-
-<!-- Write a Review Form -->
-<section id="write-review" class="mt-12 bg-white p-6 rounded-xl shadow border border-gray-100">
-    <h3 class="text-2xl font-bold">Write a Review</h3>
-    {% if not current_user.is_authenticated %}
-        <p class="text-sm text-slate-500 mt-1 mb-4">You must <a href="{{ url_for('auth.login', next=url_for('companies.company_detail', company_id=company.id) + '#write-review') }}" class="text-indigo-600">log in</a> to post a review.</p>
-    {% else %}
-        <p class="text-sm text-slate-500 mt-1 mb-4">Logged in as <strong class="text-indigo-600">{{ current_user.email }}</strong>. Your review will be associated with your account.</p>
-    {% endif %}
-
-    <form method="POST" novalidate>
-        {{ form.hidden_tag() }}
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                {{ form.rating.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.rating(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
-                {% if form.rating.errors %}<p class="text-xs text-red-600 mt-1">{{ form.rating.errors[0] }}</p>{% endif %}
-            </div>
-            <div>
-                {{ form.job_title.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.job_title(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
-                {% if form.job_title.errors %}<p class="text-xs text-red-600 mt-1">{{ form.job_title.errors[0] }}</p>{% endif %}
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-            <div>
-                {{ form.pros.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.pros(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
-                {% if form.pros.errors %}<p class="text-xs text-red-600 mt-1">{{ form.pros.errors[0] }}</p>{% endif %}
-            </div>
-            <div>
-                {{ form.cons.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.cons(class_='w-full rounded-md border-gray-200 shadow-sm p-2', rows=4) }}
-                {% if form.cons.errors %}<p class="text-xs text-red-600 mt-1">{{ form.cons.errors[0] }}</p>{% endif %}
-            </div>
-        </div>
-
-        {% if config.ENABLE_RECAPTCHA and config.RECAPTCHA_SITE_KEY %}
-        <div class="mt-4">
-            <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-            <div class="g-recaptcha" data-sitekey="{{ config.RECAPTCHA_SITE_KEY }}"></div>
-        </div>
+            <a href="{{ url_for('companies.company_jobs', company_id=company.id) }}" 
+                class="block mt-4 text-center px-4 py-2 text-purple-600 hover:text-purple-800 font-semibold hover:underline">
+                View All External Jobs →
+            </a>
+        </section>
         {% endif %}
 
-        <div class="mt-4 flex justify-end">
-            {{ form.submit(class_='px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700') }}
-        </div>
-    </form>
-</section>
+    </div>
 
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
 
-</div>
+        // ── Real-time deadline countdown ──────────────────────────────────
+        function updateCountdowns() {
+            const badges = document.querySelectorAll('.deadline-badge');
+            const now = new Date();
 
-<script>
-// Initialize Lucide icons
-lucide.createIcons();
-</script>
+            badges.forEach(badge => {
+                const deadlineStr = badge.getAttribute('data-deadline');
+                if (!deadlineStr) return;
 
+                // Server sends ISO format (UTC), parse as UTC
+                const deadline = new Date(deadlineStr + (deadlineStr.includes('+') ? '' : 'Z'));
+                const diff = deadline - now;
+                const jobId = badge.id.replace('badge-', '');
+                const stripe = document.getElementById('stripe-' + jobId);
+
+                if (diff <= 0) {
+                    // Expired — reload page so it moves to old section
+                    badge.textContent = 'Deadline passed';
+                    badge.className = 'deadline-badge text-xs font-semibold px-3 py-1 rounded-full border bg-red-100 text-red-600 border-red-200';
+                    if (stripe) stripe.className = stripe.className.replace(/bg-\w+-\d+/, 'bg-red-400');
+                    return;
+                }
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                let text, colorClass, stripeColor;
+
+                if (days === 0 && hours === 0) {
+                    text = `${minutes}m ${seconds}s left`;
+                    colorClass = 'bg-red-100 text-red-700 border-red-300';
+                    stripeColor = 'bg-red-500';
+                } else if (days === 0) {
+                    text = `${hours}h ${minutes}m left`;
+                    colorClass = 'bg-orange-100 text-orange-700 border-orange-300';
+                    stripeColor = 'bg-orange-400';
+                } else if (days <= 3) {
+                    text = `${days}d ${hours}h left`;
+                    colorClass = 'bg-red-100 text-red-600 border-red-200';
+                    stripeColor = 'bg-red-400';
+                } else if (days <= 7) {
+                    text = `${days} days left`;
+                    colorClass = 'bg-orange-100 text-orange-600 border-orange-200';
+                    stripeColor = 'bg-orange-400';
+                } else {
+                    text = `${days} days left`;
+                    colorClass = 'bg-green-100 text-green-700 border-green-200';
+                    stripeColor = 'bg-green-400';
+                }
+
+                badge.textContent = text;
+                badge.className = `deadline-badge text-xs font-semibold px-3 py-1 rounded-full border ${colorClass}`;
+                if (stripe) {
+                    stripe.className = stripe.className.replace(/bg-\S+/, stripeColor);
+                }
+            });
+        }
+
+        // Run immediately and then every second
+        updateCountdowns();
+        setInterval(updateCountdowns, 1000);
+
+        // ── Toggle old job postings ───────────────────────────────────────
+        function toggleOldJobs() {
+            const list = document.getElementById('old-jobs-list');
+            const chevron = document.getElementById('old-jobs-chevron');
+            if (!list) return;
+            list.classList.toggle('hidden');
+            chevron.style.transform = list.classList.contains('hidden') ? '' : 'rotate(90deg)';
+        }
+
+        // ── Toggle old jobs from section header button ────────────────────
+        function toggleOldJobsSection() {
+            const list = document.getElementById('old-jobs-list');
+            const chevron = document.getElementById('old-jobs-chevron');
+            if (!list) return;
+            list.classList.remove('hidden');
+            if (chevron) chevron.style.transform = 'rotate(90deg)';
+            setTimeout(() => {
+                const section = document.getElementById('old-job-postings-section');
+                if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 50);
+        }
+
+        // ── Reveal old jobs (called from nav button) ──────────────────────
+        function revealOldJobs() {
+            const list = document.getElementById('old-jobs-list');
+            const chevron = document.getElementById('old-jobs-chevron');
+            if (!list) return;
+            // Always open (never close when navigating from the button)
+            list.classList.remove('hidden');
+            if (chevron) chevron.style.transform = 'rotate(90deg)';
+            // Smooth scroll to the section
+            setTimeout(() => {
+                const section = document.getElementById('old-job-postings-section');
+                if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 50);
+        }
+    </script>
 </body>
+
 </html>

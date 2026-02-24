@@ -1,54 +1,137 @@
 <!doctype html>
 <html>
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Companies</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>body{background:#f8fafc}</style>
+  <style>
+    body {
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+    }
+
+    .hero-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .card-hover {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+  </style>
 </head>
+
 <body>
+  <div class="hero-bg py-16">
+    <div class="max-w-6xl mx-auto px-6 text-center">
+      <h1 class="text-4xl font-bold mb-4">Discover Top Companies</h1>
+      <p class="text-xl opacity-90">Explore company reviews and job opportunities</p>
+    </div>
+  </div>
   <div class="max-w-6xl mx-auto px-6 py-10">
     <header class="flex items-center justify-between mb-8">
       <h1 class="text-2xl font-bold">Companies</h1>
       <div class="flex items-center gap-3">
-        <a href="{{ url_for('jobs.index') }}" class="text-sky-600 hover:underline">Back to jobs</a>
+        <form method="GET" class="flex items-center gap-2">
+          <input type="text" name="search" value="{{ search_query }}" placeholder="Search companies..."
+            class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Search
+          </button>
+        </form>
+        <a href="{{ url_for('jobs.index') }}" class="text-sky-600 hover:underline">View all jobs</a>
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+        {% if current_user.user_purpose != 'write_review' %}
+        <a href="{{ url_for('jobs.post') }}" class="text-green-600 hover:underline">Post a Job</a>
+        {% endif %}
+        <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
         {% else %}
-          <a href="{{ url_for('auth.login') }}" class="text-sm text-slate-600 hover:underline">Login / Register</a>
+        <a href="{{ url_for('auth.login') }}" class="text-sm text-slate-600 hover:underline">Login / Register</a>
         {% endif %}
       </div>
     </header>
 
     <section class="mb-8">
       <h2 class="text-xl font-semibold">Top Rated</h2>
+      {% if search_query %}
+      {% if companies %}
+      <p class="text-sm text-gray-600 mb-4">Showing {{ companies|length }} companies matching "{{ search_query }}"
+        <a href="{{ url_for('companies.list_companies') }}" class="text-blue-600 hover:underline">(Clear search)</a>
+      </p>
+      {% else %}
+      <p class="text-sm text-gray-600 mb-4">No companies found matching "{{ search_query }}"
+        <a href="{{ url_for('companies.list_companies') }}" class="text-blue-600 hover:underline">(Clear search)</a>
+      </p>
+      {% endif %}
+      {% endif %}
+      {% if top_companies %}
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
         {% for c in top_companies %}
-        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}" class="bg-white p-4 rounded-lg shadow hover:shadow-lg">
+        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}"
+          class="bg-white p-4 rounded-lg shadow card-hover">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-slate-100 rounded-md flex items-center justify-center">{{ c.name[0] }}</div>
+            <div
+              class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-md flex items-center justify-center font-bold">
+              {{ c.name[0] }}</div>
             <div>
-              <div class="font-semibold">{{ c.name }}</div>
-              <div class="text-xs text-slate-500">Avg rating: {{ c.average_rating if c.average_rating is not none else 'N/A' }}</div>
+              <div class="font-semibold text-gray-800">{{ c.name }}</div>
+              <div class="text-xs text-slate-500">Avg rating: {{ c.average_rating if c.average_rating is not none else
+                'N/A' }}</div>
             </div>
           </div>
         </a>
         {% endfor %}
       </div>
+      {% endif %}
     </section>
 
     <section>
       <h2 class="text-xl font-semibold mb-4">All companies</h2>
+      {% if not search_query %}
+      <div class="mb-4">
+        <details class="bg-gray-50 p-4 rounded-lg">
+          <summary class="cursor-pointer font-medium text-gray-700">Browse Company Names ({{ companies|length }} total)
+          </summary>
+          <div class="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+            {% for company in companies %}
+            <a href="{{ url_for('companies.company_detail', company_id=company.id) }}"
+              class="text-blue-600 hover:underline">{{ company.name }}</a>
+            {% endfor %}
+          </div>
+        </details>
+      </div>
+      {% endif %}
+      {% if companies %}
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {% for c in companies %}
-        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}" class="bg-white p-4 rounded-lg shadow hover:shadow-lg">
-          <div class="font-semibold">{{ c.name }}</div>
+        <a href="{{ url_for('companies.company_detail', company_id=c.id) }}"
+          class="bg-white p-4 rounded-lg shadow card-hover">
+          <div class="font-semibold text-gray-800">{{ c.name }}</div>
           <div class="text-xs text-slate-400 mt-1">{{ c.description[:90] if c.description else '' }}</div>
         </a>
         {% endfor %}
       </div>
+      {% else %}
+      {% if search_query %}
+      <div class="text-center py-8">
+        <div class="text-gray-500 text-lg">Company not found</div>
+        <p class="text-gray-400 mt-2">Try searching with a different name or <a
+            href="{{ url_for('companies.list_companies') }}" class="text-blue-600 hover:underline">browse all
+            companies</a></p>
+      </div>
+      {% endif %}
+      {% endif %}
     </section>
+    <p class="mt-6 text-center"><a href="javascript:history.back()"
+        class="text-sm text-slate-600 hover:underline">Back</a></p>
   </div>
 </body>
+
 </html>

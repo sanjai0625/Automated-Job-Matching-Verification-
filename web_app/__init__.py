@@ -61,26 +61,17 @@ def create_app(config_object='web_app.config.Config'):
 	login_manager.login_view = 'auth.login'
 	login_manager.login_message_category = 'info'
 
-	# Root route: show a professional landing that highlights a random company.
+	# Root route: show a list of all companies.
 	# Defined before registering the jobs blueprint so it wins the '/' route.
 	@app.route('/')
 	def _root():
-		from flask import render_template, redirect, url_for
+		from flask import render_template
 		from .models import Company
-		from sqlalchemy import func
 
-		try:
-			company = Company.query.order_by(func.random()).first()
-		except Exception:
-			# If database queries fail, render the standard jobs index
-			from flask_login import current_user
-			return render_template('index.html', listings=[], user_email=(current_user.email if current_user.is_authenticated else None), top_companies=[])
-
-		if company:
-			return render_template('landing.html', company=company)
-		# If no companies exist, render the standard jobs index (avoid redirect loops)
-		from flask_login import current_user
-		return render_template('index.html', listings=[], user_email=(current_user.email if current_user.is_authenticated else None), top_companies=[])
+		companies = Company.query.order_by(Company.name).all()
+		# show top-rated companies - simple sort by average_rating
+		top_companies = sorted([c for c in companies if c.average_rating is not None], key=lambda x: x.average_rating, reverse=True)[:6]
+		return render_template('companies.html', companies=companies, top_companies=top_companies)
 
 	# register blueprints (imported here to avoid circular imports)
 	from .auth.routes import auth_bp
@@ -117,9 +108,12 @@ def create_app(config_object='web_app.config.Config'):
 					cols = [c['name'] for c in inspector.get_columns(table)]
 					if column_name not in cols:
 						app.logger.info('Adding missing column %s.%s (dev auto-migration)', table, column_name)
-						db.engine.execute(text(f'ALTER TABLE {table} ADD COLUMN {column_name} {sql_type}'))
+						with db.engine.connect() as conn:
+							conn.execute(text(f'ALTER TABLE {table} ADD COLUMN {column_name} {sql_type}'))
+							conn.commit()
 
 				# Users table: add phone + verification columns (safe defaults)
+				add_column_if_missing('users', 'user_purpose', 'VARCHAR(20)')
 				add_column_if_missing('users', 'phone_number', 'VARCHAR(30)')
 				add_column_if_missing('users', 'phone_verified', 'INTEGER DEFAULT 0 NOT NULL')
 				add_column_if_missing('users', 'phone_verified_at', 'DATETIME')
@@ -134,6 +128,8 @@ def create_app(config_object='web_app.config.Config'):
 				add_column_if_missing('companies', 'claim_token', 'VARCHAR(128)')
 				add_column_if_missing('companies', 'claim_token_expires_at', 'DATETIME')
 				add_column_if_missing('companies', 'claim_requested_by_id', 'INTEGER')
+				# Job listings: add deadline column
+				add_column_if_missing('job_listings', 'deadline', 'DATETIME')
 			except Exception as exc:  # pragma: no cover - best effort helper
 				app.logger.warning('SQLite auto-migration helper failed: %s', exc)
 

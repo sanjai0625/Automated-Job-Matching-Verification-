@@ -1,74 +1,631 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login / Register</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>body { background-color: #f8fafc; }</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{{ 'Create Account' if mode == 'register' else 'Sign In' }} — JobPortal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --purple: #6366f1;
+            --purple-dark: #4f46e5;
+            --pink: #ec4899;
+            --card-bg: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --text: #fff;
+            --text-muted: rgba(255, 255, 255, 0.55);
+            --text-dim: rgba(255, 255, 255, 0.3);
+            --input-bg: rgba(255, 255, 255, 0.07);
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .blob-1 {
+            width: min(500px, 80vw);
+            height: min(500px, 80vw);
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, transparent 70%);
+            top: -20%;
+            left: -15%;
+            animation: float1 9s ease-in-out infinite;
+        }
+
+        .blob-2 {
+            width: min(400px, 70vw);
+            height: min(400px, 70vw);
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.14) 0%, transparent 70%);
+            bottom: -15%;
+            right: -10%;
+            animation: float2 11s ease-in-out infinite;
+        }
+
+        @keyframes float1 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1)
+            }
+
+            50% {
+                transform: translate(30px, 25px) scale(1.08)
+            }
+        }
+
+        @keyframes float2 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1)
+            }
+
+            50% {
+                transform: translate(-25px, -30px) scale(1.06)
+            }
+        }
+
+        /* Card */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: clamp(24px, 5vw, 48px) clamp(20px, 5vw, 44px);
+            width: 100%;
+            max-width: 460px;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(28px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Logo */
+        .logo {
+            text-align: center;
+            margin-bottom: clamp(20px, 4vw, 32px);
+        }
+
+        .logo-icon {
+            width: clamp(44px, 10vw, 56px);
+            height: clamp(44px, 10vw, 56px);
+            background: linear-gradient(135deg, var(--purple), var(--pink));
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+        }
+
+        /* SVG briefcase icon */
+        .logo-icon svg {
+            width: clamp(22px, 5vw, 28px);
+            height: clamp(22px, 5vw, 28px);
+            fill: none;
+            stroke: #fff;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .logo h1 {
+            font-size: clamp(18px, 4vw, 22px);
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.4px;
+        }
+
+        .logo p {
+            font-size: clamp(11px, 2.5vw, 13px);
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: clamp(20px, 4vw, 28px);
+            gap: 4px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: clamp(8px, 2vw, 11px) 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(13px, 3vw, 14px);
+            font-weight: 500;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-decoration: none;
+            text-align: center;
+            display: block;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--purple), #8b5cf6);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        /* Flash messages */
+        .flash {
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: clamp(12px, 2.8vw, 13px);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            line-height: 1.45;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-4px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .flash-danger {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            color: #fca5a5;
+        }
+
+        .flash-success {
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.28);
+            color: #86efac;
+        }
+
+        .flash-info {
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            color: #93c5fd;
+        }
+
+        .flash-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .flash-danger .flash-dot {
+            background: #ef4444;
+        }
+
+        .flash-success .flash-dot {
+            background: #22c55e;
+        }
+
+        .flash-info .flash-dot {
+            background: #3b82f6;
+        }
+
+        /* Form fields */
+        .field {
+            margin-bottom: clamp(14px, 3vw, 18px);
+        }
+
+        .field label {
+            display: block;
+            font-size: clamp(12px, 2.8vw, 13px);
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 7px;
+        }
+
+        .field input[type="text"],
+        .field input[type="email"],
+        .field input[type="password"] {
+            width: 100%;
+            padding: clamp(10px, 2.5vw, 13px) clamp(12px, 3vw, 16px);
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(13px, 3vw, 15px);
+            transition: all 0.2s ease;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .field input:focus {
+            border-color: rgba(99, 102, 241, 0.65);
+            background: rgba(99, 102, 241, 0.09);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+        }
+
+        .field input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .field-error {
+            font-size: clamp(11px, 2.5vw, 12px);
+            color: #fca5a5;
+            margin-top: 5px;
+        }
+
+        /* Role selector */
+        .role-selector {
+            margin-bottom: clamp(16px, 3.5vw, 22px);
+        }
+
+        .role-selector .section-label {
+            display: block;
+            font-size: clamp(12px, 2.8vw, 13px);
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .role-notice {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 9px;
+            padding: 9px 12px;
+            font-size: clamp(11px, 2.5vw, 12px);
+            color: #fcd34d;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .role-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(8px, 2vw, 12px);
+        }
+
+        .role-option {
+            position: relative;
+        }
+
+        .role-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .role-option label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: clamp(12px, 3vw, 16px) clamp(8px, 2vw, 12px);
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            min-height: clamp(80px, 18vw, 100px);
+        }
+
+        .role-svg {
+            width: clamp(22px, 5vw, 28px);
+            height: clamp(22px, 5vw, 28px);
+        }
+
+        .role-svg svg {
+            width: 100%;
+            height: 100%;
+            stroke: rgba(255, 255, 255, 0.5);
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .role-name {
+            font-size: clamp(11px, 2.8vw, 13px);
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .role-desc {
+            font-size: clamp(10px, 2.2vw, 11px);
+            color: var(--text-dim);
+        }
+
+        .role-option input[type="radio"]:checked+label {
+            border-color: var(--purple);
+            background: rgba(99, 102, 241, 0.16);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+        }
+
+        .role-option input[type="radio"]:checked+label .role-name {
+            color: #a5b4fc;
+        }
+
+        .role-option input[type="radio"]:checked+label .role-svg svg {
+            stroke: #a5b4fc;
+        }
+
+        .role-option label:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Remember row */
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: clamp(16px, 3.5vw, 22px);
+        }
+
+        .remember-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--purple);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .remember-row label {
+            font-size: clamp(12px, 2.8vw, 13px);
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        /* Submit button */
+        .btn-submit {
+            width: 100%;
+            padding: clamp(12px, 3vw, 15px);
+            background: linear-gradient(135deg, var(--purple), #8b5cf6);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: clamp(14px, 3.5vw, 15px);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 18px rgba(99, 102, 241, 0.42);
+            letter-spacing: 0.2px;
+            -webkit-appearance: none;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 26px rgba(99, 102, 241, 0.52);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Footer */
+        .card-footer {
+            text-align: center;
+            margin-top: clamp(18px, 4vw, 26px);
+        }
+
+        .card-footer a {
+            color: var(--text-dim);
+            font-size: clamp(12px, 2.8vw, 13px);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .card-footer a:hover {
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 400px) {
+            .card {
+                border-radius: 18px;
+            }
+
+            .role-options {
+                gap: 8px;
+            }
+
+            .role-option label {
+                padding: 12px 8px;
+                min-height: 80px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <div class="max-w-md mx-auto mt-20 bg-white p-8 rounded-xl shadow">
-        <div class="text-center mb-6">
-            <h2 class="text-2xl font-semibold text-slate-800">{{ 'Register' if form.__class__.__name__ == 'RegistrationForm' else 'Login' }}</h2>
-            <p class="text-sm text-slate-500 mt-1">Secure access to posting and managing jobs</p>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="card">
+        <!-- Logo with SVG icon (no emoji) -->
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="2" y="7" width="20" height="14" rx="2" />
+                    <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                    <line x1="12" y1="12" x2="12" y2="16" />
+                    <line x1="10" y1="14" x2="14" y2="14" />
+                </svg>
+            </div>
+            <h1>JobPortal</h1>
+            <p>{{ 'Create your account to get started' if mode == 'register' else 'Welcome back! Sign in to continue' }}
+            </p>
         </div>
 
+        <!-- Tab switcher -->
+        <div class="tabs">
+            <a href="{{ url_for('auth.login') }}" class="tab-btn {{ 'active' if mode == 'login'    else '' }}">Sign
+                In</a>
+            <a href="{{ url_for('auth.register') }}"
+                class="tab-btn {{ 'active' if mode == 'register' else '' }}">Register</a>
+        </div>
+
+        <!-- Flash messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, msg in messages %}
-                    <div class="mb-3 px-4 py-2 rounded {{ 'bg-red-100 text-red-700' if category=='danger' else 'bg-green-50 text-green-700' }}">{{ msg }}</div>
-                {% endfor %}
-            {% endif %}
+        {% if messages %}
+        {% for category, msg in messages %}
+        <div class="flash flash-{{ category }}">
+            <span class="flash-dot"></span>
+            <span>{{ msg }}</span>
+        </div>
+        {% endfor %}
+        {% endif %}
         {% endwith %}
 
         <form method="POST" novalidate>
             {{ form.hidden_tag() }}
 
-            <div class="mb-4">
-                {{ form.email.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.email(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
-                {% if form.email.errors %}
-                    <p class="text-xs text-red-600 mt-1">{{ form.email.errors[0] }}</p>
-                {% endif %}
+            <!-- Email -->
+            <div class="field">
+                {{ form.email.label() }}
+                {{ form.email(placeholder='you@example.com', autocomplete='email') }}
+                {% if form.email.errors %}<p class="field-error">{{ form.email.errors[0] }}</p>{% endif %}
             </div>
 
-            <div class="mb-4">
-                {{ form.password.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.password(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
-                {% if form.password.errors %}
-                    <p class="text-xs text-red-600 mt-1">{{ form.password.errors[0] }}</p>
-                {% endif %}
+            <!-- Password -->
+            <div class="field">
+                {{ form.password.label() }}
+                {{ form.password(placeholder='Enter your password', autocomplete='{{ "current-password" if mode ==
+                "login" else "new-password" }}') }}
+                {% if form.password.errors %}<p class="field-error">{{ form.password.errors[0] }}</p>{% endif %}
             </div>
 
-            {% if form.__class__.__name__ == 'RegistrationForm' %}
-            <div class="mb-4">
-                {{ form.confirm_password.label(class_='block text-sm text-slate-700 mb-1') }}
-                {{ form.confirm_password(class_='w-full rounded-md border-gray-200 shadow-sm p-2') }}
-                {% if form.confirm_password.errors %}
-                    <p class="text-xs text-red-600 mt-1">{{ form.confirm_password.errors[0] }}</p>
-                {% endif %}
+            <!-- Confirm Password (register only) -->
+            {% if mode == 'register' %}
+            <div class="field">
+                {{ form.confirm_password.label() }}
+                {{ form.confirm_password(placeholder='Repeat your password', autocomplete='new-password') }}
+                {% if form.confirm_password.errors %}<p class="field-error">{{ form.confirm_password.errors[0] }}</p>{%
+                endif %}
             </div>
             {% endif %}
 
-            <div class="mb-4 flex items-center justify-between">
-                {% if form.__class__.__name__ == 'LoginForm' %}
-                    <label class="flex items-center gap-2 text-sm text-slate-600">{{ form.remember() }} Remember me</label>
+            <!-- Role selector -->
+            <div class="role-selector">
+                <label class="section-label">
+                    {% if mode == 'register' %}Select your role <span
+                        style="color:rgba(255,255,255,0.3);font-weight:400">(cannot be changed later)</span>{% else
+                    %}Your account role{% endif %}
+                </label>
+                {% if mode == 'login' %}
+                <div class="role-notice">
+                    Your role is locked to your account. Selecting a different role than you registered with will be
+                    blocked.
+                </div>
                 {% endif %}
-                <button type="submit" class="ml-auto px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700">{{ 'Register' if form.__class__.__name__ == 'RegistrationForm' else 'Login' }}</button>
+                <div class="role-options">
+                    {% for subfield in form.user_purpose %}
+                    <div class="role-option">
+                        {{ subfield(id=subfield.id) }}
+                        <label for="{{ subfield.id }}">
+                            <span class="role-svg">
+                                {% if subfield.data == 'post_job' %}
+                                <!-- Building / company icon -->
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+                                </svg>
+                                {% else %}
+                                <!-- Star / review icon -->
+                                <svg viewBox="0 0 24 24">
+                                    <polygon
+                                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                                {% endif %}
+                            </span>
+                            <span class="role-name">{{ 'Post Jobs' if subfield.data == 'post_job' else 'Write Reviews'
+                                }}</span>
+                            <span class="role-desc">{{ 'Hire talent' if subfield.data == 'post_job' else 'Share
+                                feedback' }}</span>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if form.user_purpose.errors %}<p class="field-error">{{ form.user_purpose.errors[0] }}</p>{% endif %}
             </div>
+
+            <!-- Remember me (login only) -->
+            {% if mode == 'login' %}
+            <div class="remember-row">
+                {{ form.remember(id='remember') }}
+                <label for="remember">Keep me signed in</label>
+            </div>
+            {% endif %}
+
+            <!-- Submit -->
+            <button type="submit" class="btn-submit" id="submit-btn">
+                {{ 'Create Account' if mode == 'register' else 'Sign In' }}
+            </button>
         </form>
 
-        <p class="text-center text-sm text-slate-500 mt-3">
-            {% if form.__class__.__name__ == 'RegistrationForm' %}
-                Already have an account? <a href="{{ url_for('auth.login') }}" class="text-sky-600 hover:underline">Login</a>
-            {% else %}
-                Need an account? <a href="{{ url_for('auth.register') }}" class="text-sky-600 hover:underline">Register</a>
-            {% endif %}
-        </p>
-
-        <p class="text-center text-xs text-slate-400 mt-6"><a href="{{ url_for('jobs.index') }}" class="hover:underline">Back to Home</a></p>
+        <div class="card-footer">
+            <a href="{{ url_for('_root') }}">&larr; Back to Home</a>
+        </div>
     </div>
-    <!-- Tailwind is loaded above; no bootstrap required -->
 </body>
+
 </html>

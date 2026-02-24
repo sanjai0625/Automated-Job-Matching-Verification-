@@ -3,7 +3,7 @@ from web_app.models import Company
 from web_app.models import User
 
 
-def test_root_shows_random_company(client, app):
+def test_root_shows_companies_list(client, app):
     # create two companies
     c1 = Company(name='Alpha Inc', description='Alpha company')
     c2 = Company(name='Beta LLC', description='Beta company')
@@ -13,14 +13,14 @@ def test_root_shows_random_company(client, app):
     resp = client.get('/')
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
-    # Should contain one of the company names and both CTA buttons
-    assert ('Alpha Inc' in body) or ('Beta LLC' in body)
-    assert 'Post a Job' in body
-    assert 'Write a Review' in body
+    # Should contain both company names
+    assert 'Alpha Inc' in body
+    assert 'Beta LLC' in body
+    assert 'Companies' in body
 
 
-def test_landing_shows_sentiment_rating(client, app):
-    # When companies exist, landing should show sentiment rating label
+def test_company_detail_shows_sentiment_rating(client, app):
+    # When companies exist, company detail should show sentiment rating label
     # seed one company + review
     from web_app.models import Company, Review
     c = Company(name='SentTest', description='S')
@@ -30,9 +30,9 @@ def test_landing_shows_sentiment_rating(client, app):
     db.session.add(r)
     db.session.commit()
 
-    resp = client.get('/')
+    resp = client.get(f'/company/{c.id}')
     assert resp.status_code == 200
-    assert 'Sentiment rating' in resp.get_data(as_text=True)
+    assert 'Sentiment Rating' in resp.get_data(as_text=True)
 
 
 def test_post_prefill_when_logged_in(client, app):
@@ -55,7 +55,7 @@ def test_post_prefill_when_logged_in(client, app):
     assert f'value="{comp.name}"' in text or comp.name in text
 
 
-def test_landing_links_have_write_anchor(client, app):
+def test_companies_list_links_to_company_detail(client, app):
     c = Company(name='Delta', description='D')
     db.session.add(c)
     db.session.commit()
@@ -63,5 +63,5 @@ def test_landing_links_have_write_anchor(client, app):
     r = client.get('/')
     assert r.status_code == 200
     t = r.get_data(as_text=True)
-    # landing should link to company detail with #write-review anchor
-    assert f"/company/{c.id}#write-review" in t
+    # companies list should link to company detail
+    assert f"/company/{c.id}" in t

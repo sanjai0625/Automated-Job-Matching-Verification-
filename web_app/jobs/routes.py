@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 
-from ..models import JobListing, Comment, Company
+from ..models import JobListing, Comment, Company, JobVote
 from sqlalchemy.exc import SQLAlchemyError
 from flask import current_app
 from .. import db
@@ -10,18 +10,30 @@ from ..forms import JobPostForm
 jobs_bp = Blueprint('jobs', __name__, url_prefix='')
 
 
-@jobs_bp.route('/')
+@jobs_bp.route('/jobs')
 def index():
     try:
-        listings = JobListing.query.order_by(JobListing.created_at.desc()).limit(50).all()
+        # Get filter parameter
+        job_filter = request.args.get('filter', 'all')  # all, local, external
+        
+        if job_filter == 'local':
+            # Show only local jobs (external_source is None)
+            listings = JobListing.query.filter(JobListing.external_source == None).order_by(JobListing.created_at.desc()).limit(50).all()
+        elif job_filter == 'external':
+            # Show only external jobs
+            listings = JobListing.query.filter(JobListing.external_source != None).order_by(JobListing.created_at.desc()).limit(50).all()
+        else:
+            # Show all jobs (default)
+            listings = JobListing.query.order_by(JobListing.created_at.desc()).limit(50).all()
+        
         companies = Company.query.all()
-        top_companies = sorted([c for c in companies if c.average_rating is not None], key=lambda x: x.average_rating, reverse=True)[:6]
+        top_companies = sorted([c for c in companies if c.average_rating is not None], key=lambda x: c.average_rating, reverse=True)[:6]
     except SQLAlchemyError as exc:
         current_app.logger.warning('Database query failed in index(): %s', exc)
         flash('Database unavailable — running in read-only/fallback mode.', 'danger')
         listings = []
         top_companies = []
-    return render_template('index.html', listings=listings, user_email=(current_user.email if current_user.is_authenticated else None), top_companies=top_companies)
+    return render_template('index.html', listings=listings, user_email=(current_user.email if current_user.is_authenticated else None), top_companies=top_companies, job_filter=request.args.get('filter', 'all'))
 
 
 @jobs_bp.route('/job/<int:job_id>')
@@ -64,6 +76,7 @@ def post():
             salary=form.salary.data if form.salary.data is not None else None,
             description=form.description.data,
             user_id=current_user.id,
+            deadline=form.deadline.data if form.deadline.data else None,
         )
         try:
             db.session.add(listing)
@@ -99,6 +112,7 @@ def edit(job_id):
         job.location = form.location.data
         job.salary = form.salary.data if form.salary.data is not None else None
         job.description = form.description.data
+        job.deadline = form.deadline.data if form.deadline.data else None
         try:
             db.session.commit()
         except SQLAlchemyError as exc:
@@ -151,15 +165,25 @@ def vote(job_id):
         return redirect(url_for('jobs.detail', job_id=job_id))
 
     vote = request.form.get('vote')
+    if vote not in ('vouch', 'report'):
+        flash('Invalid vote type', 'danger')
+        return redirect(url_for('jobs.detail', job_id=job_id))
+
+    # Check if user has already voted on this job
+    existing_vote = JobVote.query.filter_by(job_id=job_id, user_id=current_user.id).first()
+    if existing_vote:
+        flash('You have already voted on this job.', 'danger')
+        return redirect(url_for('jobs.detail', job_id=job_id))
+
+    # Add the vote
+    new_vote = JobVote(job_id=job_id, user_id=current_user.id, vote_type=vote)
     if vote == 'vouch':
         job.vouch_count = (job.vouch_count or 0) + 1
     elif vote == 'report':
         job.report_count = (job.report_count or 0) + 1
-    else:
-        flash('Invalid vote type', 'danger')
-        return redirect(url_for('jobs.detail', job_id=job_id))
 
     try:
+        db.session.add(new_vote)
         db.session.commit()
         flash('Thanks for your feedback', 'success')
     except SQLAlchemyError as exc:

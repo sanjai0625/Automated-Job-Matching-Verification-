@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Path Predictor - {{ company.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .prediction-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .insight-card { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .confidence-bar { width: var(--confidence); }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+
+    <!-- Header -->
+    <header class="mb-8 flex justify-between items-center">
+        <div>
+            <a href="{{ url_for('companies.company_detail', company_id=company.id) }}" class="flex items-center space-x-2 text-gray-600 hover:text-indigo-600 mb-2">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span>Back to {{ company.name }}</span>
+            </a>
+            <h1 class="text-3xl font-bold text-gray-900">AI Career Path Predictor</h1>
+            <p class="text-gray-600 mt-1">Discover your potential career progression at {{ company.name }}</p>
+        </div>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('auth.logout') }}" class="text-sm text-slate-600 hover:underline">Logout</a>
+        {% else %}
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="text-sm text-slate-600 hover:underline">Login</a>
+        {% endif %}
+    </header>
+
+    <!-- Input Form -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+            <i data-lucide="search" class="w-6 h-6 mr-2 text-indigo-600"></i>
+            Get Your Career Prediction
+        </h2>
+
+        <form method="POST" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Years of Experience</label>
+                    <select name="experience_years" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                        <option value="">Select experience level</option>
+                        <option value="0" {% if form_experience == 0 %}selected{% endif %}>0-1 years (Entry Level)</option>
+                        <option value="1" {% if form_experience == 1 %}selected{% endif %}>1-2 years (Junior)</option>
+                        <option value="2" {% if form_experience == 2 %}selected{% endif %}>2-3 years</option>
+                        <option value="3" {% if form_experience == 3 %}selected{% endif %}>3-5 years (Mid-Level)</option>
+                        <option value="5" {% if form_experience == 5 %}selected{% endif %}>5+ years (Senior)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Similar Role</label>
+                    <select name="similar_role" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="Software Engineer">Software Engineer</option>
+                        <option value="Frontend Developer">Frontend Developer</option>
+                        <option value="Backend Developer">Backend Developer</option>
+                        <option value="Full Stack Developer">Full Stack Developer</option>
+                        <option value="Data Scientist">Data Scientist</option>
+                        <option value="Data Analyst">Data Analyst</option>
+                        <option value="Product Manager">Product Manager</option>
+                        <option value="UI/UX Designer">UI/UX Designer</option>
+                        <option value="DevOps Engineer">DevOps Engineer</option>
+                        <option value="QA Engineer">QA Engineer</option>
+                        <option value="Project Manager">Project Manager</option>
+                        <option value="Business Analyst">Business Analyst</option>
+                        <option value="Marketing Specialist">Marketing Specialist</option>
+                        <option value="Sales Representative">Sales Representative</option>
+                        <option value="HR Manager">HR Manager</option>
+                        <option value="Consultant">Consultant</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 transition duration-200 flex items-center justify-center">
+                <i data-lucide="brain" class="w-5 h-5 mr-2"></i>
+                Predict My Career Path
+            </button>
+        </form>
+    </div>
+
+    {% if prediction %}
+    <!-- Prediction Results -->
+    <div class="space-y-6">
+
+        <!-- Main Prediction Card -->
+        <div class="prediction-card rounded-xl p-8 text-white shadow-2xl">
+            <div class="flex items-center mb-4">
+                <i data-lucide="trending-up" class="w-8 h-8 mr-3"></i>
+                <h3 class="text-2xl font-bold">Your Career Prediction</h3>
+            </div>
+
+            <div class="text-center mb-6">
+                <div class="text-6xl font-extrabold mb-2">{{ prediction.prediction }} years</div>
+                <p class="text-indigo-100 text-lg">Average time to reach Senior position</p>
+            </div>
+
+            <p class="text-lg mb-4">{{ prediction.message }}</p>
+
+            <div class="flex items-center" style="--confidence: {{ (prediction.confidence * 100)|round }}%">
+                <div class="flex-1 bg-white/20 rounded-full h-3 mr-4">
+                    <div class="bg-white h-3 rounded-full confidence-bar"></div>
+                </div>
+                <span class="text-sm font-medium">{{ (prediction.confidence * 100)|round }}% Confidence</span>
+            </div>
+        </div>
+
+        <!-- Career Insights -->
+        {% if prediction.insights %}
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-xl font-semibold mb-4 flex items-center">
+                <i data-lucide="bar-chart-3" class="w-6 h-6 mr-2 text-green-600"></i>
+                Career Progression Insights
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {% for insight in prediction.insights %}
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="text-sm text-gray-600 capitalize mb-1">{{ insight.level }} Level</div>
+                    <div class="text-2xl font-bold text-gray-900">{{ insight.avg_rating }}★</div>
+                    <div class="text-xs text-gray-500">{{ insight.review_count }} reviews</div>
+                    <div class="text-xs mt-1 {% if insight.avg_sentiment > 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        Sentiment: {{ insight.avg_sentiment }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Career Advice -->
+        {% if prediction.advice %}
+        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+            <h3 class="text-xl font-semibold mb-4 flex items-center text-blue-900">
+                <i data-lucide="lightbulb" class="w-6 h-6 mr-2"></i>
+                Career Advice
+            </h3>
+
+            <ul class="space-y-2">
+                {% for advice in prediction.advice %}
+                <li class="flex items-start">
+                    <i data-lucide="check-circle" class="w-5 h-5 text-blue-600 mr-3 mt-0.5 flex-shrink-0"></i>
+                    <span class="text-blue-800">{{ advice }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+    </div>
+    {% endif %}
+
+    {% if relevant_reviews %}
+    <!-- Relevant Reviews -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mt-8">
+        <h3 class="text-xl font-semibold mb-4 flex items-center">
+            <i data-lucide="message-circle" class="w-6 h-6 mr-2 text-green-600"></i>
+            Reviews from Similar Roles
+        </h3>
+
+        <div class="space-y-4">
+            {% for review in relevant_reviews[:5] %}
+            <div class="border rounded-lg p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center">
+                        <div class="flex text-yellow-400">
+                            {% for i in range(5) %}
+                                {% if i < review.rating %}
+                                    <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                                {% else %}
+                                    <i data-lucide="star" class="w-4 h-4"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="ml-2 text-sm text-gray-600">{{ review.job_title or 'Anonymous' }}</span>
+                    </div>
+                    <span class="text-xs text-gray-500">{{ review.created_at.strftime('%b %Y') if review.created_at else '' }}</span>
+                </div>
+                {% if review.pros %}
+                <p class="text-sm text-green-700 mb-1"><strong>Pros:</strong> {{ review.pros }}</p>
+                {% endif %}
+                {% if review.cons %}
+                <p class="text-sm text-red-700"><strong>Cons:</strong> {{ review.cons }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if relevant_reviews|length > 5 %}
+        <p class="text-center mt-4">
+            <a href="{{ url_for('companies.company_reviews', company_id=company.id) }}" class="text-indigo-600 hover:underline">View all {{ relevant_reviews|length }} reviews</a>
+        </p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- How It Works -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mt-8">
+        <h3 class="text-xl font-semibold mb-4 flex items-center">
+            <i data-lucide="info" class="w-6 h-6 mr-2 text-purple-600"></i>
+            How Our AI Predictor Works
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="message-square" class="w-6 h-6 text-purple-600"></i>
+                </div>
+                <h4 class="font-semibold mb-2">Review Analysis</h4>
+                <p class="text-sm text-gray-600">Analyzes thousands of employee reviews for sentiment patterns and career progression insights.</p>
+            </div>
+
+            <div class="text-center">
+                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="brain" class="w-6 h-6 text-blue-600"></i>
+                </div>
+                <h4 class="font-semibold mb-2">AI Prediction</h4>
+                <p class="text-sm text-gray-600">Uses machine learning to predict career advancement based on your experience and company data.</p>
+            </div>
+
+            <div class="text-center">
+                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="target" class="w-6 h-6 text-green-600"></i>
+                </div>
+                <h4 class="font-semibold mb-2">Personalized Insights</h4>
+                <p class="text-sm text-gray-600">Provides tailored career advice based on your profile and company-specific patterns.</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+</script>
+
+</body>
+</html>

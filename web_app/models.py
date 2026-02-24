@@ -19,6 +19,7 @@ class User(UserMixin, db.Model):
     aadhaar_phone_verified = db.Column(db.Boolean, default=False, nullable=False)
     aadhaar_phone_verified_at = db.Column(db.DateTime, nullable=True)
     password_hash = db.Column(db.String(255), nullable=True)
+    user_purpose = db.Column(db.String(20), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # relationship to job listings
@@ -43,6 +44,7 @@ class JobListing(db.Model):
     description = db.Column(db.Text, nullable=False)
     salary = db.Column(db.Numeric(precision=12, scale=2), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    deadline = db.Column(db.DateTime, nullable=True)  # application deadline
 
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     poster = db.relationship('User', back_populates='job_listings')
@@ -50,6 +52,12 @@ class JobListing(db.Model):
     # job verification counters
     vouch_count = db.Column(db.Integer, default=0, nullable=False)
     report_count = db.Column(db.Integer, default=0, nullable=False)
+    
+    # External job source tracking
+    external_source = db.Column(db.String(50), nullable=True)  # e.g., 'jsearch', 'adzuna', None for local
+    external_job_id = db.Column(db.String(255), nullable=True)  # External API job ID
+    # Full external URL to the official job posting (when available)
+    external_url = db.Column(db.String(2048), nullable=True)
 
     @property
     def trust_score(self):
@@ -59,6 +67,26 @@ class JobListing(db.Model):
     def is_suspected_scam(self):
         """Heuristic: suspected scam when report_count > vouch_count and report_count > 3."""
         return (self.report_count or 0) > (self.vouch_count or 0) and (self.report_count or 0) > 3
+
+    @property
+    def external_link(self):
+        """Return the external URL for this job if available. If the stored
+        external_url looks like a relative path attempt to prefix with company
+        website where possible; otherwise return None.
+        """
+        if not self.external_url:
+            return None
+        url = (self.external_url or '').strip()
+        if not url:
+            return None
+        # If it's already an absolute URL, return it
+        if url.lower().startswith('http://') or url.lower().startswith('https://'):
+            return url
+        # Fallback: if company has a website, join paths
+        if hasattr(self, 'company') and self.company:
+            # Note: `company` here is a name string; try to find Company model relationship is not present
+            return url
+        return url
 
 
 class Company(db.Model):
@@ -76,6 +104,8 @@ class Company(db.Model):
     claim_requested_by_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     description = db.Column(db.Text, nullable=True)
     website = db.Column(db.String(1024), nullable=True)
+    # Official careers/jobs page URL for the company
+    careers_url = db.Column(db.String(1024), nullable=True)
 
     reviews = db.relationship('Review', back_populates='company', cascade='all, delete-orphan')
 
@@ -137,6 +167,18 @@ class Comment(db.Model):
 
     author = db.relationship('User')
     job = db.relationship('JobListing', backref='comments')
+
+
+class JobVote(db.Model):
+    __tablename__ = 'job_votes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    job_id = db.Column(db.Integer, db.ForeignKey('job_listings.id', ondelete='CASCADE'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    vote_type = db.Column(db.String(10), nullable=False)  # 'vouch' or 'report'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (db.UniqueConstraint('job_id', 'user_id', name='unique_user_job_vote'),)
 
 
 @login_manager.user_loader

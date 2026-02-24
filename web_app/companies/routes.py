@@ -11,10 +11,21 @@ companies_bp = Blueprint('companies', __name__, url_prefix='')
 
 @companies_bp.route('/companies')
 def list_companies():
-    companies = Company.query.order_by(Company.name).all()
+    search_query = request.args.get('search', '').strip()
+    
+    if search_query:
+        # Filter companies by name containing the search query (case-insensitive)
+        companies = Company.query.filter(Company.name.ilike(f'%{search_query}%')).order_by(Company.name).all()
+        
+        # If exactly one company matches, redirect to its detail page
+        if len(companies) == 1:
+            return redirect(url_for('companies.company_detail', company_id=companies[0].id))
+    else:
+        companies = Company.query.order_by(Company.name).all()
+    
     # show top-rated companies - simple sort by average_rating
     top = sorted([c for c in companies if c.average_rating is not None], key=lambda x: x.average_rating, reverse=True)[:6]
-    return render_template('companies.html', companies=companies, top_companies=top)
+    return render_template('companies.html', companies=companies, top_companies=top, search_query=search_query)
 
 
 @companies_bp.route('/company/<int:company_id>', methods=['GET', 'POST'])
@@ -35,7 +46,6 @@ def company_detail(company_id):
         cons = (form.cons.data or '').strip()
 
         # prevent users who have posted job listings from posting reviews
-        from ..models import JobListing
         if current_user.is_authenticated:
             existing_job = JobListing.query.filter_by(user_id=current_user.id).first()
             if existing_job:
@@ -99,7 +109,24 @@ def company_detail(company_id):
     # Compute basic metrics for the template
     real_rating = company.average_rating if company.average_rating is not None else 0
     total_reviews = len(reviews)
-    return render_template('company.html', company=company, reviews=reviews, form=form, real_rating=real_rating, total_reviews=total_reviews)
+    # Fetch job listings for this company, split into active and old
+    from datetime import datetime
+    all_jobs = JobListing.query.filter_by(company=company.name).order_by(JobListing.created_at.desc()).all()
+    now = datetime.utcnow()
+    # Active = has a future deadline; Old = no deadline OR deadline has passed
+    active_jobs = [j for j in all_jobs if j.deadline is not None and j.deadline >= now]
+    expired_jobs = [j for j in all_jobs if j.deadline is None or j.deadline < now]
+    jobs = active_jobs[:5]  # show up to 5 active on company page
+    
+    # Fetch latest external job postings from job APIs (e.g., Adzuna, etc.)
+    external_jobs = JobListing.query.filter(
+        JobListing.company == company.name,
+        JobListing.external_source.isnot(None)
+    ).order_by(JobListing.created_at.desc()).limit(5).all()
+    
+    return render_template('company.html', company=company, reviews=reviews, form=form,
+                           real_rating=real_rating, total_reviews=total_reviews,
+                           jobs=jobs, expired_jobs=expired_jobs, external_jobs=external_jobs)
 
 
 
@@ -193,18 +220,77 @@ def company_upload_logo(company_id):
 
 
 
+@companies_bp.route('/company/<int:company_id>/careers-url', methods=['POST'])
+def company_set_careers_url(company_id):
+    """Allow company owner to set the official careers/jobs page URL."""
+    if not current_user.is_authenticated:
+        flash('Login required.', 'danger')
+        return redirect(url_for('auth.login', next=url_for('companies.company_detail', company_id=company_id)))
+
+    company = Company.query.get_or_404(company_id)
+    if company.owner_id != current_user.id:
+        flash('Only the company owner can update this.', 'danger')
+        return redirect(url_for('companies.company_detail', company_id=company_id))
+
+    careers_url = request.form.get('careers_url', '').strip()
+    if not careers_url:
+        flash('Please provide a valid URL.', 'danger')
+        return redirect(url_for('companies.company_detail', company_id=company_id))
+
+    # Basic URL validation (must start with http:// or https://)
+    if not (careers_url.startswith('http://') or careers_url.startswith('https://')):
+        flash('URL must start with http:// or https://', 'danger')
+        return redirect(url_for('companies.company_detail', company_id=company_id))
+
+    company.careers_url = careers_url
+    db.session.commit()
+    flash('Careers page URL saved successfully!', 'success')
+    return redirect(url_for('companies.company_detail', company_id=company_id))
+
+
+
 @companies_bp.route('/company/<int:company_id>/reviews')
 def company_reviews(company_id):
     """Show reviews-only view for a company"""
     company = Company.query.get_or_404(company_id)
     reviews = Review.query.filter_by(company_id=company.id).order_by(Review.id.desc()).all()
     return render_template('company_reviews.html', company=company, reviews=reviews)
+@companies_bp.route('/company/<int:company_id>/career-predictor', methods=['GET', 'POST'])
+def career_predictor(company_id):
+    """AI Career Path Predictor for a company."""
+    company = Company.query.get_or_404(company_id)
+
+    from ..career_predictor import get_personalized_prediction
+
+    prediction = None
+    form_experience = None
+    relevant_reviews = []
+
+    if request.method == 'POST':
+        experience_years = int(request.form.get('experience_years', 0))
+        similar_role = request.form.get('similar_role', 'Software Engineer')
+
+        # Get all reviews for this company
+        all_reviews = Review.query.filter_by(company_id=company.id).all()
+
+        # Filter reviews relevant to the selected role
+        relevant_reviews = [r for r in all_reviews if r.job_title and similar_role.lower() in r.job_title.lower()]
+
+        prediction = get_personalized_prediction(experience_years, relevant_reviews if relevant_reviews else all_reviews, similar_role)
+        form_experience = experience_years
+
+    return render_template('career_predictor.html', company=company, prediction=prediction, form_experience=form_experience, relevant_reviews=relevant_reviews)
 
 
 @companies_bp.route('/company/<int:company_id>/jobs')
 def company_jobs(company_id):
-    """Show job-postings-only view for a company"""
+    """Show job-postings-only view for a company, split into active and expired."""
+    from datetime import datetime
     company = Company.query.get_or_404(company_id)
-    # JobListing stores company as a string, filter by exact match of name
-    jobs = JobListing.query.filter_by(company=company.name).order_by(JobListing.created_at.desc()).all()
-    return render_template('company_jobs.html', company=company, jobs=jobs)
+    all_jobs = JobListing.query.filter_by(company=company.name).order_by(JobListing.created_at.desc()).all()
+    now = datetime.utcnow()
+    active_jobs = [j for j in all_jobs if j.deadline is None or j.deadline >= now]
+    expired_jobs = [j for j in all_jobs if j.deadline is not None and j.deadline < now]
+    return render_template('company_jobs.html', company=company,
+                           jobs=active_jobs, active_jobs=active_jobs, expired_jobs=expired_jobs)
+

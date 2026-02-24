@@ -31,6 +31,11 @@ class Config:
     RECAPTCHA_SITE_KEY = os.environ.get('RECAPTCHA_SITE_KEY', '')
     RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '')
 
+    # Flask-WTF reCAPTCHA configuration
+    WTF_CSRF_ENABLED = True
+    RECAPTCHA_PUBLIC_KEY = RECAPTCHA_SITE_KEY
+    RECAPTCHA_PRIVATE_KEY = RECAPTCHA_SECRET_KEY
+
     # Verification adapter selection. 'mock' is used for development/testing.
     VERIFICATION_ADAPTER = os.environ.get('VERIFICATION_ADAPTER', 'mock')
     # In production, configure credentials for the authorized verification provider

@@ -37,6 +37,16 @@ def seed_db(config_object='web_app.config.Config'):
         {'name': 'Retail Innovate Inc.', 'description': 'Fast-growing e-commerce platform.'},
         {'name': 'Clean Energy Start', 'description': 'Sustainable and renewable energy.'},
         {'name': 'Skyline Media', 'description': 'Digital advertising and content creation.'},
+        {'name': 'TCS (Tata Consultancy Services)', 'description': 'Global leader in IT services and consulting.'},
+        {'name': 'Wipro', 'description': 'Leading provider of IT solutions and services.'},
+        {'name': 'Infosys', 'description': 'Global consulting, technology and next-generation digital services.'},
+        {'name': 'HCL Technologies', 'description': 'Global technology company providing software and IT services.'},
+        {'name': 'Cognizant', 'description': 'Professional services company transforming businesses.'},
+        {'name': 'Accenture', 'description': 'Global professional services company.'},
+        {'name': 'IBM India', 'description': 'Technology and consulting services.'},
+        {'name': 'Microsoft India', 'description': 'Technology solutions and cloud services.'},
+        {'name': 'Google India', 'description': 'Internet services and products.'},
+        {'name': 'Amazon India', 'description': 'E-commerce and cloud computing.'},
       ]
 
       for c in sample:
